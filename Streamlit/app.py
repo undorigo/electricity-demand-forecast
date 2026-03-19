@@ -46,7 +46,7 @@ def get_issues(owner, repo):
 
 # ─── SIDEBAR ──────────────────────────────────────────────
 with st.sidebar:
-    st.title("🐙 Repo Visualizer")
+    st.title("📊 Repo Visualizer")
     repo_input = st.text_input("GitHub repo (owner/repo)", "facebook/react")
     owner, repo = repo_input.split("/") if "/" in repo_input else ("", "")
 
@@ -171,3 +171,82 @@ if issues_data:
     state_filter = st.selectbox("Filter by state", ["all", "open", "closed"])
     filtered = issues_df if state_filter == "all" else issues_df[issues_df["state"] == state_filter]
     st.dataframe(filtered, use_container_width=True)
+
+
+########################################################################################
+################ TEST IMPORT CHARTS ###################
+########################################################
+
+import streamlit.components.v1 as components
+
+
+# Load and display a chart from the charts folder
+with open("../charts/1_stacked_area.html", "r", encoding="utf-8") as f:
+    html_content = f.read()
+
+components.html(html_content, height=500, scrolling=False)
+
+
+#############################
+####### Image upload test ##
+
+col1, col2, col3, col4 = st.columns([1, 1, 1, 1])
+
+with col2:
+    st.image(
+        "../images/Artem/Germany Longtitude and Latitude.png",
+        caption="Germany Grid Chart",
+        width=600,
+    use_container_width=False   # OR stretch to full page width
+    )
+
+# st.image(
+#     "../images/Artem/Germany Longtitude and Latitude.png",
+#     caption="Germany Grid Chart",
+#     width=600,
+#     use_container_width=False   # OR stretch to full page width
+# )
+
+#################################
+# Compare two images ###
+
+from streamlit_image_comparison import image_comparison
+
+image_comparison(
+    img1="../images/Artem/Germany Longtitude and Latitude.png",
+    img2="../images/Artem/germanyGrid.gif",
+    label1="Before",
+    label2="After",
+)
+
+#########################
+#### Tabs und Animationen
+#######################
+
+import streamlit as st
+import streamlit.components.v1 as components
+
+tab1, tab2, tab3 = st.tabs(["📊 Energy Mix", "🎬 Animation", "📝 About"])
+
+with tab1:
+    st.header("Energy Mix Germany")
+    with open("../charts/7_wind_solar_monthly.html", "r", encoding="utf-8") as f:
+        components.html(f.read(), height=500)
+
+with tab2:
+    st.header("Animated Visualizetions")
+    st.write("Chose an animation:")
+
+    col1, col2 = st.columns(2)
+    with col1:
+        if st.button("▶️ Play development over time"):
+            with open("../charts/2 Renewable Share %.html", "r", encoding="utf-8") as f:
+                components.html(f.read(), height=500)
+    with col2:
+        if st.button("▶️ Play comparsion"):
+            with open("../charts/6_donut.html", "r", encoding="utf-8") as f:
+                components.html(f.read(), height=500)
+
+with tab3:
+    st.header("Über dieses Dashboard")
+    st.write("Dieses Dashboard visualisiert den deutschen Energiemix.")
