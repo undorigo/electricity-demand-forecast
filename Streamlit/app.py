@@ -250,3 +250,9 @@ with tab2:
 with tab3:
     st.header("Über dieses Dashboard")
     st.write("Dieses Dashboard visualisiert den deutschen Energiemix.")
+
+
+from functions import navigation
+
+navigation()
+
