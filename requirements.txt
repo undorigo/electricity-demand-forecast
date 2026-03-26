@@ -21,3 +21,6 @@ IPython
 xarray
 beautifulsoup4 
 tqdm
+streamlit
+streamlit-image-comparison
+scikit-image imagecodecs
