@@ -1,138 +1,102 @@
-# ds-modeling-pipeline
+# Electricity demand forecast
 
-Here you find a Skeleton project for building a simple model in a python script or notebook and log the results on MLFlow.
+German electricity demand: ten years of data, and an hourly day-ahead forecast built on it.
 
-There are two ways to do it: 
-* In Jupyter Notebooks:
-    We train a simple model in the [jupyter notebook](notebooks/EDA-and-modeling.ipynb), where we select only some features and do minimal cleaning. The hyperparameters of feature engineering and modeling will be logged with MLflow
+Built by **Artem Gomberg**, **Ivo Valentin Kafemann** and **Nate Wenzel** as a capstone project at neuefische, March 2026.
 
-* With Python scripts:
-    The [main script](modeling/train.py) will go through exactly the same process as the jupyter notebook and also log the hyperparameters with MLflow
+[In short](#in-short) · [Why demand and not price](#why-demand-and-not-price) · [The data](#the-data) · [How it was built](#how-it-was-built) · [What held](#what-held) · [What it does not know](#what-it-does-not-know) · [Repository](#repository) · [Reproducing it](#reproducing-it)
 
-Data used is the [coffee quality dataset](https://github.com/jldbc/coffee-quality-database).
+## In short
 
-## Requirements:
+**The question.** An energy retailer must commit tomorrow's hourly volumes today. Every megawatt-hour the forecast misses is bought or sold at the imbalance price. How close can a forecast get, using only what is knowable the day before?
 
-- pyenv with Python: 3.11.3
+**The answer.** An hourly day-ahead forecast of German grid load with a test RMSE of **2,239 MWh** and **R² 0.942**, measured on two full years held back until the end. That is **44 % below the naive baseline**, which carries an RMSE of 4,007 MWh over the same period.
 
-### Setup
+| Model | Test RMSE | Test R² |
+|---|---|---|
+| Naive baseline (previous day, same hour) | 4,007 MWh | 0.818 |
+| Linear regression | 6,223 MWh | 0.554 |
+| LightGBM, tuned, 10-seed ensemble | **2,239 MWh** | **0.942** |
 
-Use the requirements file in this repo to create a new environment.
+Germany consumes roughly 53,000 MWh in an average hour, so the model is typically off by about 4 % of the mean. At an imbalance price of €50/MWh, that is on the order of €110,000 of average hourly exposure against roughly €200,000 for the naive rule — an illustration of scale, not a settled business case.
 
-```BASH
-make setup
+The training-to-test RMSE ratio is 1.31. The model generalises to two years it has never seen, with mild overfitting that the ensemble smooths rather than removes.
 
-#or
+## Why demand and not price
 
+The project began aimed at day-ahead prices and moved to demand. The reasoning:
+
+- A day-ahead price is itself a market's prediction. Forecasting it means forecasting a forecast, and the uncertainties compound.
+- Grid load is a direct physical measurement. It is more stable, better understood, and it is what SMARD was built to publish.
+- Price depends on drivers that are partly external and partly unknowable — fuel markets, outages, cross-border flows.
+
+Same data, firmer ground, and a target a retailer or a TSO actually has to commit against.
+
+## The data
+
+Hourly, 2016 to 2026. None of it is committed to this repository; see [Reproducing it](#reproducing-it).
+
+| Source | What |
+|---|---|
+| **SMARD** (Bundesnetzagentur) | Actual consumption (grid load), generation by type, day-ahead prices |
+| **Open-Meteo archive API** | 13 weather variables on a 24-point grid over Germany: temperature, wind speed at 10 m and 100 m, shortwave, direct and diffuse radiation, cloud cover, humidity, pressure, precipitation |
+| **WTI futures and the EU Weekly Oil Bulletin** | Crude oil prices, tested as a demand driver |
+| German public holiday calendar | Holidays, bridge days, the day before a holiday |
+
+The weather grid is the part worth a sentence. Twenty-four points times thirteen variables is 312 hourly series, most of them telling the same story twice. They were clustered into **three weather regions** — north coast, central, south — using elbow and silhouette analysis, PCA and DTW clustering, then reduced to cluster means and standard deviations. That turned a wide, collinear block into a handful of features the model could use.
+
+## How it was built
+
+Framed as supervised regression rather than a classical time-series model, because calendar effects, holidays, weather and lagged demand are easier to carry as features than as exogenous terms.
+
+**Features.** Hour, weekday, month, season. Demand 24 hours and 168 hours ago — yesterday and last week, same hour. Holidays, bridge days, pre-holidays. Weather cluster means. Crude oil.
+
+**Models tried.** Linear regression as a floor, then XGBoost, CatBoost, SARIMA and SARIMAX, and Amazon's Chronos time-series foundation model as an outside benchmark. LightGBM won.
+
+**Tuning.** Optuna, 200 trials, with `TimeSeriesSplit` cross-validation — always trained on the past and validated on the future, never the other way round.
+
+**Final model.** An ensemble of ten LightGBM models with different random seeds, averaged.
+
+**Validation.** Two full years, 2024 and 2025, held back from the start and scored once at the end. No leakage, no tuning against the test set.
+
+## What held
+
+- **Holidays were the feature that changed everything.** German public holidays and the days around them break the weekly rhythm, and modelling them explicitly moved the error more than any amount of tuning.
+- **Lagged demand carries the rhythm.** Yesterday at this hour and last week at this hour are the two strongest single predictors.
+- **Weather helps, but less than expected** once lagged demand is in the model — lagged demand already contains yesterday's weather.
+- **Crude oil did not earn its place.** It was collected, tested and left out of the final feature set.
+- **The hard week is Christmas.** Demand abandons the weekly pattern entirely between 24 and 26 December, and the model reads the days as Sundays that are not Sundays. The holiday features narrow the gap without closing it.
+
+## What it does not know
+
+Stated plainly, because they matter for anyone reading this as evidence of method.
+
+- **The model uses observed weather, not forecast weather.** In production, a day-ahead forecast can only use a weather forecast, which carries its own error. The numbers here are therefore an upper bound on what the same features would achieve operationally.
+- **Point forecasts only.** No prediction intervals, no probabilistic output. The spread across the ten ensemble members gives a rough confidence band, but it was not calibrated.
+- **No retraining.** The model is static. A production version would retrain on a rolling window and monitor for drift.
+- **No grid physics.** No congestion, no generation stack, no cross-border flows. This forecasts a national aggregate, nothing below it.
+- **Force majeure is invisible.** Storms, outages and demand shocks are not represented, and they are where the remaining error lives.
+
+## Repository
+
+```
+notebooks/01_EDA/        data merging, exploratory analysis, weather scraping and clustering
+notebooks/02_modeling/   baseline, model comparison, Optuna tuning, final ensemble
+charts/                  interactive Plotly charts from the exploratory analysis
+```
+
+## Reproducing it
+
+The data is not in this repository. It is large, it changes, and all of it is free to download. The notebooks in `notebooks/01_EDA/` fetch it:
+
+- **SMARD**: export from [smard.de](https://www.smard.de), or use the scraping notebook
+- **Weather**: `01_Webscrapping_Weather_Data.ipynb` pulls the 24-point grid from the Open-Meteo archive API
+
+```bash
 pyenv local 3.11.3
 python -m venv .venv
 source .venv/bin/activate
-pip install --upgrade pip
-pip install -r requirements_dev.txt
+pip install -r requirements.txt
 ```
 
-The `requirements.txt` file contains the libraries needed for deployment.. of model or dashboard .. thus no jupyter or other libs used during development.
-
-The MLFLOW URI should **not be stored on git**, you have two options, to save it locally in the `.mlflow_uri` file:
-
-```BASH
-echo http://127.0.0.1:5000/ > .mlflow_uri
-```
-
-This will create a local file where the uri is stored which will not be added on github (`.mlflow_uri` is in the `.gitignore` file). Alternatively you can export it as an environment variable with
-
-```bash
-export MLFLOW_URI=http://127.0.0.1:5000/
-```
-
-This links to your local mlflow, if you want to use a different one, then change the set uri.
-
-The code in the [config.py](modeling/config.py) will try to read it locally and if the file doesn't exist will look in the env var.. IF that is not set the URI will be empty in your code.
-
-## Usage
-
-### Creating an MLFlow experiment
-
-You can do it via the GUI or via [command line](https://www.mlflow.org/docs/latest/tracking.html#managing-experiments-and-runs-with-the-tracking-service-api) if you use the local mlflow:
-
-```bash
-mlflow experiments create --experiment-name 0-template-ds-modeling
-```
-
-Check your local mlflow
-
-```bash
-mlflow ui
-```
-
-and open the link [http://127.0.0.1:5000](http://127.0.0.1:5000)
-
-This will throw an error if the experiment already exists. **Save the experiment name in the [config file](modeling/config.py).**
-
-In order to train the model and store test data in the data folder and the model in models run:
-
-```bash
-#activate env
-source .venv/bin/activate
-
-python -m modeling.train
-```
-
-In order to test that predict works on a test set you created run:
-
-```bash
-python modeling/predict.py models/linear data/X_test.csv data/y_test.csv
-```
-
-## About MLFLOW -- delete this when using the template
-
-MLFlow is a tool for tracking ML experiments. You can run it locally or remotely. It stores all the information about experiments in a database.
-And you can see the overview via the GUI or access it via APIs. Sending data to mlflow is done via APIs. And with mlflow you can also store models on S3 where you version them and tag them as production for serving them in production.
-![mlflow workflow](images/0_general_tracking_mlflow.png)
-
-### MLFlow GUI
-
-You can group model trainings in experiments. The granularity of what an experiment is up to your usecase. Recommended is to have an experiment per data product, as for all the runs in an experiment you can compare the results.
-![gui](images/1_gui.png)
-
-### Code to send data to MLFlow
-
-In order to send data about your model you need to set the connection information, via the tracking uri and also the experiment name (otherwise the default one is used). One run represents a model, and all the rest is metadata. For example if you want to save train MSE, test MSE and validation MSE you need to name them as 3 different metrics.
-If you are doing CV you can set the tracking as nested.
-![mlflow code](images/2_code.png)
-
-### MLFlow metadata
-
-There is no constraint between runs to have the same metadata tracked. I.e. for one run you can track different tags, different metrics, and different parameters (in cv some parameters might not exist for some runs so this .. makes sense to be flexible).
-
-- tags can be anything you want.. like if you do CV you might want to tag the best model as "best"
-- params are perfect for hypermeters and also for information about the data pipeline you use, if you scaling vs normalization and so on
-- metrics.. should be numeric values as these can get plotted
-
-![mlflow metadata](images/3_metadata.png)
-
-## Development Notes
-
-### Handling Merge Conflicts in Jupyter Notebooks
-
-When working collaboratively, merge conflicts may occur in `.ipynb` files because notebooks are stored as JSON.  
-To simplify resolving these conflicts, this project uses **nbdime** (already included in `requirements_dev.txt`).
-
-#### Enable once
-After setting up your environment, enable nbdime for Git:
-```bash
-nbdime config-git --enable
-```
-
-#### When a merge conflict occurs
-Run the following command to open the merge tool:
-```bash
-nbdime mergetool
-```
-A browser window will open showing both notebook versions side by side.
-Select the correct cells, save, and then complete the merge:
-```bash
-git add <notebook>.ipynb
-git commit -m "Resolve notebook merge conflict"
-```
-That’s it — clean merges for notebooks!
+Then run the notebooks in order: `01_EDA/` to build the merged dataset, `02_modeling/` to train and score.
