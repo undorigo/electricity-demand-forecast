@@ -129,7 +129,10 @@ dmypy.json
 .pyre/
 
 
-# data/*.csv 
+# Data stays local and is re-downloadable; only the small sample is committed
+data/*
+!data/sample/
+
 models/*.sav
 mlruns
 models/*
@@ -137,10 +140,12 @@ models/*
 #config file has sensitive data
 .mlflow_uri
 
-# # notebooks
-# Webscrapping
-
-#folders
-Webscrapper_files
-C:\Users\Spin-Go\bootcamp\Capstone 1\Enerlytics\Enerlytics\Streamlit\Example.DS_Store
+# macOS and editor cruft
+.DS_Store
 .vscode/
+
+# Private files: never commit
+# Any PDF under docs/ (the final presentation, renamed copies, subfolders)
+docs/**/*.pdf
+# Personal working rules for Claude Code
+CLAUDE.md
