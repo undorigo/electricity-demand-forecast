@@ -2,7 +2,7 @@
 
 German electricity demand: ten years of data, and an hourly day-ahead forecast built on it.
 
-Built by **Artem Gomberg**, **Ivo Valentin Kafemann** and **Nate Wenzel** as a capstone project at neuefische, March 2026.
+Built by Team Enerlytics, a three-person capstone project at neuefische, March 2026.
 
 [In short](#in-short) · [Why demand and not price](#why-demand-and-not-price) · [The data](#the-data) · [How it was built](#how-it-was-built) · [What held](#what-held) · [What it does not know](#what-it-does-not-know) · [Repository](#repository) · [Reproducing it](#reproducing-it)
 
