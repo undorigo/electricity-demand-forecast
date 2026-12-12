@@ -47,3 +47,21 @@ def test_weather_requests_cover_the_window_with_a_day_to_spare():
     assert chunks[0][1] == cfg.START and chunks[-1][2] == cfg.END - pd.Timedelta(hours=1)
     first, last, days = open_meteo._request_days(*chunks[1][1:])
     assert (first, last) == ("2015-12-31", "2017-01-01") and days == 368
+
+
+def test_day_types_follow_the_german_calendar():
+    from src import features
+    hours = pd.DatetimeIndex(["2025-12-24 23:30", "2025-12-27 12:00", "2025-12-28 12:00",
+                              "2025-12-29 12:00", "2025-12-31 23:30"], tz="UTC")
+    # 00:30 on 25 Dec and 00:30 on 1 Jan in Germany are holidays; 27/28/29 Dec are Sat/Sun/Mon
+    assert features.day_types(hours).tolist() == ["holiday", "Saturday", "Sunday", "workday", "holiday"]
+
+
+def test_team_points_ask_for_the_team_cells():
+    assert set(cfg.TEAM_CELLS) == set(cfg.TEAM_POINTS)
+    p = open_meteo._params(47.5, 15.0, 2020, "2020-01-01", "2020-01-02")
+    assert (p["latitude"], p["longitude"], p["elevation"]) == (47.486816, 15.073892, 1084.0)
+    early = open_meteo._params(47.5, 15.0, 2016, "2016-01-01", "2016-01-02")   # before 2017: the point itself
+    assert (early["latitude"], early["longitude"]) == (47.5, 15.0) and "elevation" not in early
+    other = open_meteo._params(52.0, 13.5, 2020, "2020-01-01", "2020-01-02")  # not a team point
+    assert (other["latitude"], other["longitude"]) == (52.0, 13.5) and "elevation" not in other

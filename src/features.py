@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+import holidays
 import pandas as pd
 
 from src import config as cfg
@@ -61,6 +62,20 @@ def team_features(frame: pd.DataFrame) -> pd.DataFrame:
     df["target_lag168"] = df["grid_load__mwh"].shift(168)
     df[TARGET] = df["grid_load__mwh"].shift(-24)
     return df[df["timestamp"] < cfg.TEAM_TEST_END].reset_index(drop=True)
+
+
+def day_types(hours_utc: pd.DatetimeIndex) -> pd.Series:
+    """For each hour, the kind of German day it falls on: workday, Saturday, Sunday or holiday.
+
+    Holiday means a nationwide public holiday (as in the team's flags) on any weekday.
+    """
+    local = hours_utc.tz_convert(cfg.TZ)
+    de = holidays.Germany(years=range(local.year.min(), local.year.max() + 1))
+    kind = pd.Series("workday", index=hours_utc, name="day_type")
+    kind[local.weekday == 5] = "Saturday"
+    kind[local.weekday == 6] = "Sunday"
+    kind[[d in de for d in local.date]] = "holiday"
+    return kind
 
 
 @dataclass

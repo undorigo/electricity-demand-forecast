@@ -72,8 +72,11 @@ def team_grid_models(s: Split, log=print) -> dict[str, tuple]:
     return out
 
 
-def lightgbm_ensemble(s: Split, trees_from: str = "validation", log=print):
+def lightgbm_ensemble(s: Split, trees_from: str = "validation", n_models: int = N_MODELS,
+                      log=print):
     """The team's 10-model LightGBM ensemble. Returns (train_pred, test_pred, trees per model).
+
+    `n_models=1` gives a quick check with the first seed only.
 
     trees_from="validation": each model's number of trees is chosen on 2023, the last
     training year, then the model is refitted on all training years. Nothing about the
@@ -84,7 +87,7 @@ def lightgbm_ensemble(s: Split, trees_from: str = "validation", log=print):
     t0 = time.time()
     train_preds, test_preds, trees = [], [], []
     inner = (s.ts_train < VALID_FROM).to_numpy()
-    for i in range(N_MODELS):
+    for i in range(n_models):
         seed = SEED + i * 100
         if trees_from == "test":
             model = lgb.LGBMRegressor(**{**LGB_PARAMS, "random_state": seed})
@@ -100,5 +103,5 @@ def lightgbm_ensemble(s: Split, trees_from: str = "validation", log=print):
         trees.append(n)
         train_preds.append(model.predict(s.X_train))
         test_preds.append(model.predict(s.X_test))
-        log(f"  model {i + 1}/{N_MODELS}: {n} trees, {(time.time() - t0) / 60:.1f} min")
+        log(f"  model {i + 1}/{n_models}: {n} trees, {(time.time() - t0) / 60:.1f} min")
     return np.mean(train_preds, axis=0), np.mean(test_preds, axis=0), trees

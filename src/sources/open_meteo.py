@@ -66,14 +66,23 @@ def _request_days(a: pd.Timestamp, b: pd.Timestamp) -> tuple[str, str, int]:
     return first, last, (pd.Timestamp(last) - pd.Timestamp(first)).days + 1
 
 
-def _fetch(lat: float, lon: float, first: str, last: str) -> pd.DataFrame:
-    params = {
-        "latitude": lat, "longitude": lon,
+def _params(lat: float, lon: float, year: int, first: str, last: str) -> dict:
+    """The request for one point-year. A team point asks for its pinned cell from 2017 (cfg.TEAM_CELLS)."""
+    where = {"latitude": lat, "longitude": lon}
+    if (lat, lon) in cfg.TEAM_CELLS and year >= cfg.TEAM_CELLS_FROM:
+        cell_lat, cell_lon, metres = cfg.TEAM_CELLS[(lat, lon)]
+        where = {"latitude": cell_lat, "longitude": cell_lon, "elevation": metres}
+    return {
+        **where,
         "start_date": first, "end_date": last,
         "hourly": ",".join(cfg.WEATHER_VARS),
         "wind_speed_unit": cfg.WIND_UNIT,
         "timezone": "GMT",
     }
+
+
+def _fetch(lat: float, lon: float, year: int, first: str, last: str) -> pd.DataFrame:
+    params = _params(lat, lon, year, first, last)
     for attempt in range(4):
         r = requests.get(cfg.WEATHER_URL, params=params, timeout=TIMEOUT)
         if r.status_code == 429:
@@ -105,7 +114,7 @@ def pull(points=cfg.GRID, start: pd.Timestamp = cfg.START, end: pd.Timestamp = c
             log(f"Stopped at the budget of {budget:,.0f} calls. Run again later to continue.")
             return used
         t0 = time.monotonic()
-        df = _fetch(lat, lon, first, last)
+        df = _fetch(lat, lon, year, first, last)
         df = df[(df.index >= a) & (df.index <= b)]
         path = _path(root, lat, lon, year)
         path.parent.mkdir(parents=True, exist_ok=True)

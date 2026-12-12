@@ -15,6 +15,16 @@ import numpy as np
 import pandas as pd
 from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
 
+# Test RMSE in MWh as notebook 06 (tag capstone-2026-03) printed it, on the team's own
+# download, rounded to the MWh. The reproduction is checked against these.
+NOTEBOOK_06_RMSE = {
+    "Linear regression": 5_371,
+    "Random forest": 3_201,
+    "XGBoost": 2_310,
+    "LightGBM, 10 models, trees chosen on 2023": 2_241,
+    "LightGBM, 10 models, as in notebook 04": 2_239,
+}
+
 
 def scores(y_true, y_pred) -> dict[str, float]:
     return {

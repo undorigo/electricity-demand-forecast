@@ -17,6 +17,11 @@ setup:
 test:
     {{py}} -m pytest tests/ -q
 
+# Also the slow tests: the full model comparison gives the recorded results (about 25 minutes,
+# twice that with TEAM_CSV set). Needs data/modeling_dataset.csv.
+test-slow:
+    {{py}} -m pytest tests/ -q --run-slow
+
 # Download load (SMARD) and weather (Open-Meteo) to data/raw/. Safe to re-run: it resumes.
 # The weather takes about 1.6 hours for the team's 24 points and 1.2 hours for the other 18;
 # Open-Meteo's free daily limit allows about 9,000 calls a day, so all 42 take two days.
@@ -31,6 +36,6 @@ dataset:
 reproduce *args:
     {{py}} -m scripts.reproduce {{args}}
 
-# Run every notebook top to bottom, saving the outputs in place.
-notebooks:
-    for nb in notebooks/*.ipynb; do {{py}} -m nbconvert --to notebook --execute --inplace "$nb"; done
+# Run the notebooks top to bottom, saving the outputs in place (`just notebooks 03` for one).
+notebooks *which:
+    {{py}} -m scripts.run_notebooks {{which}}

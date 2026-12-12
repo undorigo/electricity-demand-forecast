@@ -84,6 +84,41 @@ TEAM_REGIONS = {
 }
 TEAM_POINTS = tuple(p for pts in TEAM_REGIONS.values() for p in pts)
 
+# Open-Meteo answers each point with its nearest grid cell, and adjusts temperature
+# to the ground height at the point. Some grid points lie halfway between cells: for
+# 53.5N 6.0E and 47.5N 15.0E the archive picked a different neighbour in December
+# 2026 than for the team in March 2026. So from 2017 on, each team point asks for the
+# cell the team's file came from, at the height that file records: (latitude,
+# longitude, metres). These are cells of the archive's data from 2017; for 2016 the
+# team's files match a request for the grid point itself.
+TEAM_CELLS_FROM = 2017
+TEAM_CELLS = {
+    (55.0, 6.0): (55.008785, 5.9163346, 0.0),
+    (55.0, 7.5): (55.008785, 7.5298805, 0.0),
+    (55.0, 13.5): (55.008785, 13.446216, 0.0),
+    (55.0, 15.0): (55.008785, 15.059761, 12.0),
+    (53.5, 6.0): (53.391914, 6.0, 0.0),
+    (53.5, 7.5): (53.46221, 7.557252, 9.0),
+    (53.5, 9.0): (53.532513, 8.948375, 39.0),
+    (53.5, 10.5): (53.532513, 10.497131, 45.0),
+    (53.5, 12.0): (53.46221, 12.022902, 65.0),
+    (53.5, 13.5): (53.46221, 13.568703, 84.0),
+    (53.5, 15.0): (53.532513, 14.971318, 57.0),
+    (55.0, 9.0): (55.008785, 8.964144, 12.0),
+    (55.0, 10.5): (55.008785, 10.577689, 0.0),
+    (55.0, 12.0): (55.008785, 12.011952, 71.0),
+    (47.5, 6.0): (47.486816, 6.059113, 252.0),
+    (47.5, 7.5): (47.486816, 7.536946, 326.0),
+    (47.5, 9.0): (47.486816, 9.014778, 524.0),
+    (47.5, 10.5): (47.557117, 10.509869, 1118.0),
+    (47.5, 12.0): (47.486816, 11.970443, 635.0),
+    (47.5, 13.5): (47.486816, 13.596059, 1627.0),
+    (47.5, 15.0): (47.486816, 15.073892, 1084.0),
+    (49.0, 6.0): (49.03339, 5.979557, 364.0),
+    (49.0, 7.5): (49.03339, 7.5127773, 272.0),
+    (49.0, 9.0): (48.963093, 9.030612, 358.0),
+}
+
 
 def point_name(lat: float, lon: float) -> str:
     return f"{lat:.1f}N_{lon:.1f}E"

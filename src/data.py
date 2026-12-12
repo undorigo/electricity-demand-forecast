@@ -69,6 +69,30 @@ def read(path: Path = cfg.DATASET) -> pd.DataFrame:
     return df
 
 
+def write_sample(df: pd.DataFrame, path: Path = cfg.SAMPLE) -> Path:
+    """One German calendar year of the dataset (2025), compressed: enough to explore, not to train."""
+    a = pd.Timestamp("2025-01-01", tz=cfg.TZ)
+    b = pd.Timestamp("2026-01-01", tz=cfg.TZ)
+    part = df[(df.index >= a) & (df.index < b)].round(2)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    out = part.copy()
+    out.index = out.index.strftime("%Y-%m-%dT%H:%MZ")
+    out.index.name = "timestamp"
+    out.to_csv(path, compression={"method": "gzip", "mtime": 0})
+    return path
+
+
+def read_any() -> pd.DataFrame:
+    """The full dataset if it was built, otherwise the one-year sample. Says which."""
+    if cfg.DATASET.exists():
+        df = read(cfg.DATASET)
+        print(f"Full dataset: {len(df):,} hours")
+    else:
+        df = read(cfg.SAMPLE)
+        print(f"Sample only (2025, {len(df):,} hours): run `just pull` and `just dataset` for the full data")
+    return df
+
+
 # ── The team's layout ─────────────────────────────────────────────────────────
 
 def team_frame(df: pd.DataFrame) -> pd.DataFrame:
