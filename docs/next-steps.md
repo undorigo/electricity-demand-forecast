@@ -29,8 +29,8 @@ for archived forecasts (from January 2024 for most weather models).
 ## 3. A data flow that runs by itself
 
 **Why.** A forecast is only as good as its latest inputs, and sources are
-late, revised or down at times. SMARD revised years of load data between this
-project's two downloads (see the data notebook).
+late, revised or down at times. SMARD revised load data back to 2016 between this
+project's two downloads (see notebook 1).
 
 **What.** Download on a schedule, check each delivery (complete hours, values
 in a plausible range, no unexpected revisions), and store what arrived.

@@ -1,0 +1,7 @@
+data,model,chosen_on,test_rows,rmse,mae,r2,overfit_ratio,vs_naive
+rebuilt,Naive: same hour last week,nothing to choose,18120,4031.1250,2650.4075,0.8119,,0.0000
+rebuilt,Linear regression,grid search in training years: {},18288,5367.8719,4062.2980,0.6661,0.9197,0.3298
+rebuilt,Random forest,"grid search in training years: {'model__max_depth': 5, 'model__n_estimators': 50}",18288,3205.4285,2370.2238,0.8810,1.0290,-0.2081
+rebuilt,XGBoost,"grid search in training years: {'model__learning_rate': 0.1, 'model__max_depth': 6, 'model__n_estimators': 200}",18288,2336.8823,1598.2228,0.9367,1.3583,-0.4200
+rebuilt,"LightGBM, 10 models, trees chosen on 2023","2023 (last training year): [1558, 1725, 1350, 1411, 1493, 1728, 2097, 1513, 1719, 1342]",18288,2283.6395,1565.6860,0.9396,1.4617,-0.4328
+rebuilt,"LightGBM, 10 models, as in notebook 04","test set (early stopping): [783, 816, 823, 801, 863, 887, 876, 860, 825, 795]",18288,2280.4880,1564.3351,0.9397,1.3446,-0.4338
