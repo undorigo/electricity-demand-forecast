@@ -1,31 +1,20 @@
-# Python 3.11. Installs cleanly into a fresh 3.11.3 venv (checked December 2026).
+# Python 3.11 (the exact version is in .python-version). Set up with `just setup`.
+# Hand-curated: only the libraries the code imports, pinned exactly, so a clean
+# clone reproduces the same numbers. pip resolves everything else.
 
-# Core: the versions the notebooks were written against
-numpy==1.24.3
-pandas==2.0.1
-matplotlib==3.7.1
-scikit-learn==1.2.2   # stay below 1.6: the notebooks call mean_squared_error(squared=False)
-xgboost==2.0.3
+pandas==3.0.5          # hourly series in UTC
+numpy==2.4.6
+pyarrow==25.0.1        # the weather download is cached as parquet
+requests==2.34.2       # SMARD and Open-Meteo downloads
+holidays==0.106        # Germany's public holidays
+scikit-learn==1.9.1    # linear regression, random forest, grid search, scores
+lightgbm==4.7.0        # the team's final model
+xgboost==3.2.0         # the team's XGBoost comparison
+matplotlib==3.11.1     # figures in the notebooks
 
-# Plotting
-seaborn==0.12.2       # 0.11.2 breaks with pandas 2.0
-plotly==6.9.0         # stays on plotly.js 3, which the charts in charts/ were built with
-dash==4.5.2
+# Notebooks: `just notebooks` runs them top to bottom
+ipykernel==7.4.0
+nbconvert==7.18.0
 
-# Modelling. The team's versions were not recorded; these are the ones checked here.
-scipy==1.15.3
-lightgbm==4.7.0
-optuna==5.1.0
-flaml==2.8.0
-
-# Data and features
-holidays==0.110
-dtaidistance==2.5.1
-openpyxl==3.1.5
-requests==2.34.2
-schedule==1.2.2
-tqdm==4.70.1
-
-# Notebooks
-jupyterlab==4.6.7
-ipywidgets==8.1.9
+# Tests: `just test`
+pytest==9.1.1
