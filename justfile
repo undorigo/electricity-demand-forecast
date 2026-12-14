@@ -17,14 +17,14 @@ setup:
 test:
     {{py}} -m pytest tests/ -q
 
-# Also the slow tests: the full model comparison gives the recorded results (about 25 minutes,
-# twice that with TEAM_CSV set). Needs data/modeling_dataset.csv.
+# Needs data/modeling_dataset.csv. Twice as long with TEAM_CSV set.
+# Also the slow tests: the full model comparison gives the recorded results. About 25 minutes.
 test-slow:
     {{py}} -m pytest tests/ -q --run-slow
 
-# Download load (SMARD) and weather (Open-Meteo) to data/raw/. Safe to re-run: it resumes.
 # The weather takes about 1.6 hours for the team's 24 points and 1.2 hours for the other 18;
 # Open-Meteo's free daily limit allows about 9,000 calls a day, so all 42 take two days.
+# Download load (SMARD) and weather (Open-Meteo) to data/raw/. Safe to re-run: it resumes.
 pull points="team":
     {{py}} -m scripts.pull {{points}}
 
@@ -36,8 +36,8 @@ dataset:
 reproduce *args:
     {{py}} -m scripts.reproduce {{args}}
 
-# The project page's numbers: docs/data.js and docs/hours.js, from reports/ (and the dataset, for
-# the demand history; without it the history already there is kept). Seconds. Commit both after.
+# The demand history comes from the dataset; without it, the history already there is kept.
+# The project page's numbers: docs/data.js and docs/hours.js, from reports/. Seconds. Commit both after.
 site:
     {{py}} -m scripts.build_site
 
