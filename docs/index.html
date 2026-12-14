@@ -311,6 +311,9 @@
       <span class="stats" id="week-stats"></span></figcaption>
     <div class="legend"></div>
     <div class="plot"></div>
+    <!-- LATER, after stage 2, together with the switch between the old and the new model: a second
+         colouring for this calendar, by who wins each day, LightGBM or the naive rule, shaded by the margin
+         (two hues, a neutral middle). It would show that the naive rule wins small and loses big. -->
     <div class="cal wait">
       <div class="cal-head">
         <span class="small">Every day of the test: the average miss. Click a day to see its week.</span>
@@ -447,6 +450,9 @@
   });
   const dayPairs = T.days.miss.map((m, d) => [m, T.days.naive_miss[d]]).filter(([, n]) => n !== null);
   const dayWins = dayPairs.filter(([m, n]) => m < n).length;     // days with the lower average miss
+  const avg = (xs) => xs.reduce((a, b) => a + b, 0) / xs.length;
+  const naiveWinBy = avg(dayPairs.filter(([m, n]) => n < m).map(([m, n]) => m - n));    // on the naive rule's days
+  const naiveLoseBy = avg(dayPairs.filter(([m, n]) => m < n).map(([m, n]) => n - m));   // on the model's days
   const binds = {
     model: H.model, rmse_v: int(H.rmse), mae_v: int(H.mae),
     naive_rmse: mwh(H.naive_rmse), mean_load: mwh(H.mean_load),
@@ -482,7 +488,9 @@
       "2,000 MWh. That is why it is higher than the average miss.",
     naive: "<b>Why compare with it?</b> The naive rule needs no model and nothing but past load, so it is the " +
       "bar any model has to clear. " + H.model + " is closer to the actual load in " + pct(closer / compared) +
-      " of hours, and has the lower average miss on " + pct(dayWins / dayPairs.length) + " of days.",
+      " of hours, and has the lower average miss on " + pct(dayWins / dayPairs.length) + " of days. " +
+      "When the naive rule wins a day, it wins by " + mwh(naiveWinBy) + " on average; when it loses, " +
+      "it loses by " + mwh(naiveLoseBy) + ".",
     mae: "<b>Mean absolute error:</b> how far the forecast is off in an average hour. Its limits: every miss " +
       "counts the same, so the rare large misses, mostly on holidays, barely show; RMSE and the Misses section " +
       "cover those. It does not say whether the forecast runs too high or too low; here it is too high in " +
