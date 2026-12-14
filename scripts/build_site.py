@@ -1,8 +1,9 @@
-"""The project page's data: docs/data.js, from reports/ and the dataset.
+"""The project page's data: docs/data.js and docs/hours.js, from reports/ and the dataset.
 
-The page (docs/index.html) takes every number and chart from this one file, so
-updating the page means running `just site` and committing docs/data.js.
-A test checks that the file still agrees with reports/.
+The page (docs/index.html) takes every number and chart from these two files, so
+updating the page means running `just site` and committing them. data.js holds
+the results; hours.js every hour of the test, for the page's week explorer.
+A test checks that both still agree with reports/.
 
 The weekly demand history needs data/modeling_dataset.csv. Without it, the
 history already in docs/data.js is kept.
@@ -15,6 +16,7 @@ import subprocess
 from datetime import date
 
 import holidays
+import numpy as np
 import pandas as pd
 
 from src import config as cfg
@@ -30,6 +32,9 @@ SHOWN = {                                                  # report name -> (lab
     RESULT: ("LightGBM, 10-model ensemble", "LightGBM"),
 }
 KINDS = {"workday": "Workdays", "Saturday": "Saturdays", "Sunday": "Sundays", "holiday": "Holidays"}
+HOURS = cfg.SITE_DATA.with_name("hours.js")               # the hourly series, kept apart from data.js
+HOURLY = "explorer"                                       # the key written to hours.js
+WEEK = 168                                                # hours; the naive rule looks back this far
 
 
 def from_reports(reports=cfg.REPORTS) -> dict:
@@ -58,19 +63,19 @@ def from_reports(reports=cfg.REPORTS) -> dict:
                "result": m == RESULT, "naive": m == NAIVE} for m in SHOWN]
     best = min((m for m in SHOWN if m != NAIVE), key=lambda m: table.loc[m].rmse)
 
-    # A typical week: the full test week whose average miss is the median (as in notebook 4)
-    weeks = local["miss"].resample("W-SUN").agg(["mean", "size"])
-    weeks = weeks[weeks["size"] == 168]
-    end = weeks["mean"].sub(weeks["mean"].median()).abs().idxmin()
-    week = local[end - pd.Timedelta(days=6): end + pd.Timedelta(hours=23)]
-    typical = {
-        "span": f"{week.index.min():%d %b} to {week.index.max():%d %b %Y}",
-        "hours": [f"{t:%a %d %b, %H:%M}" for t in week.index],
-        "days": [[i, f"{t:%a %d}"] for i, t in enumerate(week.index) if t.hour == 0],
-        "actual": week["actual"].round().astype(int).tolist(),
-        "forecast": week["lightgbm"].round().astype(int).tolist(),
-        "naive": week["naive"].round().astype(int).tolist(),
-        "mae": round(week["miss"].mean()),
+    # Weeks run Monday to Sunday, local time; the first and last may be partial.
+    # The typical week is the whole week whose average miss is the median (as in notebook 4).
+    pos = pd.Series(np.arange(len(local)), index=local.index)
+    weeks = pd.DataFrame({"first": pos.resample("W-SUN").min(), "hours": pos.resample("W-SUN").size(),
+                          "mae": local["miss"].resample("W-SUN").mean(),
+                          "naive_mae": local["naive_miss"].resample("W-SUN").mean()})
+    weeks["span"] = [_span(local.index[f:f + n]) for f, n in zip(weeks["first"], weeks["hours"])]
+    whole = weeks[weeks["hours"] == WEEK]
+    at = {end: k for k, end in enumerate(weeks.index)}
+    typical = whole["mae"].sub(whole["mae"].median()).abs().idxmin()
+    week = {
+        "typical": at[typical], "worst": at[whole["mae"].idxmax()], "best": at[whole["mae"].idxmin()],
+        "span": weeks.loc[typical, "span"], "mae": round(weeks.loc[typical, "mae"]),
     }
 
     by_kind = fc.groupby("kind")[["miss", "naive_miss"]].mean()
@@ -81,20 +86,47 @@ def from_reports(reports=cfg.REPORTS) -> dict:
 
     names = holidays.Germany(years=range(local.index.min().year, local.index.max().year + 1),
                              language="en_US")
-    days = local.resample("D").agg({"miss": "mean", "actual": "mean", "lightgbm": "mean"})
+    days = local.resample("D").agg({"miss": "mean", "naive_miss": "mean", "actual": "mean", "lightgbm": "mean"})
+    days["first"] = pos.resample("D").min()
+    days["week"] = np.searchsorted(weeks["first"].to_numpy(), days["first"].to_numpy(), side="right") - 1
     worst = [{"day": f"{d:%a %d %b %Y}", "holiday": names.get(d.date(), ""), "miss": round(row.miss),
-              "actual": round(row.actual), "forecast": round(row.lightgbm)}
+              "actual": round(row.actual), "forecast": round(row.lightgbm), "week": int(row.week)}
              for d, row in days.nlargest(10, "miss").iterrows()]
+
+    # Every hour of the test, for the week explorer. The naive rule's forecast is the
+    # load one week earlier, so the page derives it from the load (none in the first week).
+    if not np.array_equal(fc["naive"].to_numpy()[WEEK:], fc["actual"].to_numpy()[:-WEEK]):
+        raise ValueError("The naive forecasts are not the load one week earlier")
+    explorer = {
+        "start": f"{fc.index[0]:%Y-%m-%dT%H:%MZ}",           # the first hour forecast, UTC
+        "load": _ints(fc["actual"]), "forecast": _ints(fc["lightgbm"]),
+        "days": {"date": [f"{d:%Y-%m-%d}" for d in days.index], "first": _ints(days["first"]),
+                 "miss": _ints(days["miss"]), "naive_miss": _ints(days["naive_miss"])},
+        "weeks": {"first": _ints(weeks["first"]), "hours": _ints(weeks["hours"]), "span": weeks["span"].tolist(),
+                  "mae": _ints(weeks["mae"]), "naive_mae": _ints(weeks["naive_mae"])},
+        "holidays": {f"{d:%Y-%m-%d}": names[d.date()] for d in days.index if d.date() in names},
+    }
 
     return {
         "headline": headline,
         "models": models,
         "models_title": f"{SHOWN[best][1]} misses least",
-        "week": typical,
+        "week": week,
         "kinds": kinds,
         "kinds_title": f"{hardest['label']} are the hardest days",
         "worst": worst,
+        HOURLY: explorer,
     }
+
+
+def _ints(values: pd.Series) -> list:
+    """Whole numbers for the page; null where there is no value."""
+    return [None if pd.isna(v) else round(v) for v in values]
+
+
+def _span(hours: pd.DatetimeIndex) -> str:
+    """'10 Jun to 16 Jun 2024' for the days these hours cover."""
+    return f"{hours.min():%d %b} to {hours.max():%d %b %Y}"
 
 
 def history(df: pd.DataFrame) -> dict:
@@ -105,18 +137,29 @@ def history(df: pd.DataFrame) -> dict:
             "load": weekly.round().astype(int).tolist()}
 
 
-def read(path=cfg.SITE_DATA) -> dict:
-    """docs/data.js back as a dict."""
-    text = path.read_text().split("window.SITE = ", 1)[1].strip()
-    return json.loads(text.removesuffix(";"))
+def read(path=cfg.SITE_DATA, hours=HOURS) -> dict:
+    """docs/data.js and docs/hours.js back as one dict."""
+    site = _load(path, "window.SITE = ")
+    site[HOURLY] = _load(hours, "window.HOURS = ")
+    return site
 
 
-def write(site: dict, path=cfg.SITE_DATA) -> None:
+def _load(path, prefix: str) -> dict:
+    return json.loads(path.read_text().split(prefix, 1)[1].strip().removesuffix(";"))
+
+
+def write(site: dict, path=cfg.SITE_DATA, hours=HOURS) -> None:
     """One top-level key per line, so a change shows up as a readable diff."""
+    site = dict(site)
+    _dump(hours, "HOURS", site.pop(HOURLY))
+    _dump(path, "SITE", site)
+
+
+def _dump(path, name: str, values: dict) -> None:
     lines = [f"{json.dumps(k)}: {json.dumps(v, ensure_ascii=False, separators=(',', ':'))}"
-             for k, v in site.items()]
+             for k, v in values.items()]
     path.write_text("// Written by `just site` (scripts/build_site.py). Do not edit by hand.\n"
-                    "window.SITE = {\n" + ",\n".join(lines) + "\n};\n")
+                    f"window.{name} = {{\n" + ",\n".join(lines) + "\n};\n")
 
 
 def _reports_commit() -> str | None:
@@ -130,7 +173,7 @@ def main() -> None:
     if cfg.DATASET.exists():
         site["history"] = history(data.read(cfg.DATASET))
     elif cfg.SITE_DATA.exists():
-        site["history"] = read()["history"]
+        site["history"] = _load(cfg.SITE_DATA, "window.SITE = ")["history"]
         print("No data/modeling_dataset.csv: kept the demand history already in docs/data.js")
     else:
         raise SystemExit("The demand history needs data/modeling_dataset.csv: run `just pull` and `just dataset`")
@@ -138,8 +181,8 @@ def main() -> None:
     site["made"] = {"date": f"{date.today():%Y-%m-%d}", "reports_commit": _reports_commit()}
     write(site)
     h = site["headline"]
-    print(f"Wrote {cfg.SITE_DATA.relative_to(cfg.ROOT)} ({cfg.SITE_DATA.stat().st_size / 1e3:.0f} kB): "
-          f"{h['model']} RMSE {h['rmse']:,} MWh, {h['vs_naive']:+.0%} against the naive rule")
+    sizes = ", ".join(f"{f.relative_to(cfg.ROOT)} ({f.stat().st_size / 1e3:.0f} kB)" for f in (cfg.SITE_DATA, HOURS))
+    print(f"Wrote {sizes}: {h['model']} RMSE {h['rmse']:,} MWh, {h['vs_naive']:+.0%} against the naive rule")
 
 
 if __name__ == "__main__":

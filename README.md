@@ -64,7 +64,7 @@ tests/          offline tests; `just test-slow` reruns the model comparison
 notebooks/      1 dataset · 2 demand patterns · 3 model comparison · 4 forecast errors
 reports/        the comparison's scores and test forecasts, written by `just reproduce`
 data/sample/    one year of the dataset, 2025
-docs/           the project page (index.html; its numbers in data.js, from `just site`) and next steps toward daily use
+docs/           the project page (index.html; its numbers in data.js and hours.js, from `just site`) and next steps toward daily use
 ```
 
 The team's original notebooks are kept, with their outputs, in the git tag [`capstone-2026-03`](https://github.com/undorigo/electricity-demand-forecast/tree/capstone-2026-03).

@@ -5,109 +5,190 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Forecasting Germany's electricity demand · Team Enerlytics</title>
 <meta name="description" content="Germany's hourly electricity demand, forecast 24 hours ahead from public data.">
+<meta name="theme-color" content="#0b0a08">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%230b0a08'/%3E%3Cpath d='M4 16.5c1.6 0 2.2-1.2 3-3.6S8.7 8 10.2 8s1.9 3.4 3.1 3.4 1.6-4.4 3.2-4.4 2 5.6 3.5 9.5' fill='none' stroke='%23f7b83d' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <!--
-  Every number and chart on this page comes from data.js, which `just site` writes
-  from reports/. Numbers are never typed into this file: they are filled in from
-  data.js through data-k attributes. Text that interprets a result is marked
-  "STORY" below; read it again whenever the results change.
+  Every number and chart on this page comes from data.js and hours.js, which
+  `just site` writes from reports/. Numbers are never typed into this file: they
+  are filled in from data.js through data-k attributes. Text that interprets a
+  result is marked "STORY" below; read it again whenever the results change.
 -->
 <style>
   :root {
-    color-scheme: light;
-    --page: #f9f9f9; --surface: #ffffff; --ink: #191919; --ink-2: #666666;
-    --grid: #e7e7e7; --axis: #c2c2c2; --border: rgba(11, 11, 11, 0.10);
-    --s1: #257de0; --context: #b4b4b4; --band: rgba(25, 25, 25, 0.05); --link: #1b64be;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root {
-      color-scheme: dark;
-      --page: #0b0b0b; --surface: #191919; --ink: #efefef; --ink-2: #9c9c9c;
-      --grid: #303030; --axis: #474747; --border: rgba(255, 255, 255, 0.10);
-      --s1: #338ced; --context: #6b6b6b; --band: rgba(255, 255, 255, 0.06); --link: #84b9f3;
-    }
+    color-scheme: dark;
+    --page: #0b0a08; --surface: #141310; --raised: #1b1916;
+    --ink: #f4f2ec; --ink-2: #a8a49c; --context: #74716b;
+    --grid: #282623; --axis: #3e3d3a; --border: rgba(255, 240, 210, 0.09);
+    --accent: #f7b83d;                 /* text, links and the logo */
+    --mark: #cf9105;                   /* chart marks: OKLCH L 0.70, checked against the surface */
+    --heat-1: #624727; --heat-2: #895f27; --heat-3: #b17922; --heat-4: #dd9812; --heat-5: #ffc84b;
+    --band: rgba(255, 240, 210, 0.055);
+    --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
   }
   * { box-sizing: border-box; }
-  body {
-    margin: 0; background: var(--page); color: var(--ink);
-    font: 16px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif;
+  html { scroll-behavior: smooth; }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+  body { margin: 0; background: var(--page); color: var(--ink); font: 16px/1.6 var(--sans); -webkit-font-smoothing: antialiased; position: relative; }
+  body::before {                     /* a lamp-like glow and a faint dot grid behind the top of the page */
+    content: ""; position: absolute; top: 0; left: 0; right: 0; height: 860px; z-index: -1; pointer-events: none;
+    background:
+      radial-gradient(680px 340px at calc(50% - 340px) 170px, rgba(247, 184, 61, 0.10), transparent 70%),
+      radial-gradient(rgba(255, 240, 210, 0.07) 1px, transparent 1.2px) 0 0 / 22px 22px;
+    -webkit-mask-image: linear-gradient(to bottom, #000 35%, transparent 100%);
+    mask-image: linear-gradient(to bottom, #000 35%, transparent 100%);
   }
-  main { max-width: 780px; margin: 0 auto; padding: 48px 20px 64px; }
-  a { color: var(--link); }
-  h1 { font-size: 34px; line-height: 1.15; margin: 6px 0 14px; letter-spacing: -0.01em; }
-  h2 { font-size: 22px; margin: 56px 0 8px; }
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 0 24px; }
+  a { color: var(--accent); text-decoration-color: rgba(247, 184, 61, 0.4); text-underline-offset: 3px; }
+  a:hover { text-decoration-color: var(--accent); }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   p { margin: 0 0 14px; }
-  code { font-size: 0.9em; }
-  .kicker { color: var(--ink-2); font-size: 14px; margin: 0; }
-  .lede { font-size: 18px; }
-  .links { font-size: 15px; }
-
-  .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 32px 0 12px; }
-  .tile { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 14px 16px; }
-  .tile .label { font-size: 14px; color: var(--ink-2); }
-  .tile .value { font-size: 30px; font-weight: 600; line-height: 1.2; margin: 4px 0; }
-  .tile .note { font-size: 13px; color: var(--ink-2); line-height: 1.4; }
+  code { font: 0.88em var(--mono); }
+  .mono { font-family: var(--mono); }
   .small { font-size: 14px; color: var(--ink-2); }
 
-  figure.card {
-    background: var(--surface); border: 1px solid var(--border); border-radius: 8px;
-    margin: 20px 0; padding: 16px 16px 10px; position: relative;
-  }
+  /* Top bar */
+  .bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 18px 0; border-bottom: 1px solid var(--border); }
+  .brand { display: flex; align-items: center; gap: 10px; color: var(--ink); text-decoration: none; }
+  .brand svg { width: 24px; height: 24px; color: var(--accent); flex: none; }
+  .brand b { font: 600 13px var(--mono); letter-spacing: 0.18em; }
+  .brand span { font: 13px var(--mono); color: var(--ink-2); }
+  nav { display: flex; gap: 22px; font: 12.5px var(--mono); letter-spacing: 0.04em; }
+  nav a { color: var(--ink-2); text-decoration: none; }
+  nav a:hover { color: var(--ink); }
+
+  /* Hero */
+  .hero { position: relative; padding: 76px 0 8px; }
+  .eyebrow { font: 12px var(--mono); text-transform: uppercase; letter-spacing: 0.16em; color: var(--accent); margin: 0 0 14px; }
+  h1 { font-size: clamp(38px, 6vw, 64px); line-height: 1.02; letter-spacing: -0.035em; font-weight: 650; margin: 0 0 22px; text-wrap: balance; max-width: 860px; }
+  .lede { font-size: 19px; line-height: 1.55; color: var(--ink-2); max-width: 640px; }
+  .lede strong { color: var(--ink); font-weight: 500; }
+  .meta { font: 12.5px var(--mono); color: var(--ink-2); letter-spacing: 0.02em; margin-top: 18px; }
+  .meta span { white-space: nowrap; }
+  .meta span + span::before { content: "·"; margin: 0 10px; color: var(--context); }
+
+  .readout { display: grid; grid-template-columns: repeat(3, 1fr); margin: 52px 0 16px; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+  .readout > div { padding: 22px 24px 22px 0; }
+  .readout > div + div { padding-left: 24px; border-left: 1px solid var(--border); }
+  .readout .label { font: 12px var(--mono); text-transform: uppercase; letter-spacing: 0.12em; color: var(--ink-2); }
+  .readout .value { font: 500 clamp(36px, 4.6vw, 50px)/1.1 var(--mono); letter-spacing: -0.03em; margin: 10px 0 8px; font-variant-numeric: tabular-nums; }
+  .readout .value small { font-size: 0.36em; letter-spacing: 0; color: var(--ink-2); margin-left: 6px; }
+  .readout > div:first-child .value { color: var(--accent); }
+  .readout .note { font-size: 14px; color: var(--ink-2); line-height: 1.45; }
+
+  /* Sections */
+  section.block { margin-top: 96px; padding-top: 26px; border-top: 1px solid var(--border); }
+  .intro { display: grid; grid-template-columns: 5fr 7fr; gap: 12px 56px; align-items: start; margin-bottom: 26px; }
+  .intro .eyebrow { grid-column: 1 / -1; margin: 0; }
+  h2 { font-size: clamp(26px, 3.2vw, 34px); line-height: 1.12; letter-spacing: -0.025em; font-weight: 620; margin: 0; text-wrap: balance; }
+  .intro .text p:last-child { margin-bottom: 0; }
+  .intro .text { color: var(--ink-2); padding-top: 4px; }
+
+  figure.card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; margin: 18px 0; padding: 20px 20px 14px; position: relative; }
   figcaption .title { display: block; font-weight: 600; font-size: 16px; }
-  figcaption .sub { display: block; font-size: 13px; color: var(--ink-2); }
-  .legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 13px; color: var(--ink-2); margin: 8px 0 2px; }
-  .legend span::before {
-    content: ""; display: inline-block; width: 14px; height: 0; border-top: 2px solid var(--key);
-    vertical-align: middle; margin-right: 6px; border-radius: 1px;
-  }
-  .plot { position: relative; margin-top: 6px; }
+  figcaption .sub { display: block; font-size: 13px; color: var(--ink-2); margin-top: 2px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 4px 18px; font: 12px var(--mono); color: var(--ink-2); margin: 12px 0 2px; }
+  .legend span::before { content: ""; display: inline-block; width: 16px; height: 0; border-top: 2px solid var(--key); vertical-align: middle; margin-right: 7px; border-radius: 1px; }
+  .plot { position: relative; margin-top: 8px; }
   svg.chart { display: block; overflow: visible; }
-  svg.chart:focus, svg .hit:focus { outline: 2px solid var(--link); outline-offset: 2px; }
+  svg.chart:focus { outline: none; }
+  svg.chart:focus-visible, svg .hit:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   svg .grid { stroke: var(--grid); stroke-width: 1; shape-rendering: crispEdges; }
   svg .axis { stroke: var(--axis); stroke-width: 1; shape-rendering: crispEdges; }
   svg .band { fill: var(--band); }
-  svg text { fill: var(--ink-2); font-size: 12px; font-variant-numeric: tabular-nums; }
-  svg text.ink { fill: var(--ink); }
+  svg text { fill: var(--ink-2); font: 11.5px var(--mono); font-variant-numeric: tabular-nums; }
+  svg text.ink { fill: var(--ink); font: 13px var(--sans); }
   svg .line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
   svg .ref { stroke: var(--ink-2); stroke-width: 1.5; stroke-dasharray: 6 4; }
   svg .cross { stroke: var(--axis); stroke-width: 1; }
   svg .dot { stroke: var(--surface); stroke-width: 2; }
   svg .hit { fill: transparent; outline: none; }
   svg .bar { transition: filter 0.1s; }
-  svg .bar.lift { filter: brightness(1.15); }
+  svg .bar.lift { filter: brightness(1.18); }
 
   .tip {
-    position: absolute; pointer-events: none; z-index: 2; min-width: 150px;
-    background: var(--surface); border: 1px solid var(--border); border-radius: 6px;
-    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12); padding: 8px 10px; font-size: 13px; display: none;
+    position: absolute; pointer-events: none; z-index: 3; min-width: 160px;
+    background: var(--raised); border: 1px solid rgba(255, 240, 210, 0.14); border-radius: 8px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45); padding: 9px 11px; font-size: 13px; display: none;
   }
-  .tip .when { color: var(--ink-2); margin-bottom: 4px; }
+  .tip .when { font: 12px var(--mono); color: var(--ink-2); margin-bottom: 5px; }
   .tip .row { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
-  .tip .row b { font-variant-numeric: tabular-nums; }
+  .tip .row b { font: 500 13px var(--mono); font-variant-numeric: tabular-nums; }
   .tip .row .name { color: var(--ink-2); }
   .tip .key { width: 12px; border-top: 2px solid var(--key); flex: none; }
+  .tip .key.sq { height: 10px; border: 0; border-radius: 2px; background: var(--key); }
 
-  details.table-view { margin: 10px 0 4px; font-size: 13px; }
-  details.table-view summary { color: var(--ink-2); cursor: pointer; }
-  .scroll { max-height: 280px; overflow: auto; margin-top: 8px; }
+  details.table-view { margin: 12px 0 2px; font-size: 13px; }
+  details.table-view summary { font: 12px var(--mono); color: var(--ink-2); cursor: pointer; letter-spacing: 0.02em; }
+  details.table-view summary:hover { color: var(--ink); }
+  .scroll { max-height: 300px; overflow: auto; margin-top: 8px; }
   table { border-collapse: collapse; width: 100%; font-size: 14px; }
-  th, td { text-align: left; padding: 6px 10px 6px 0; border-bottom: 1px solid var(--grid); }
-  th { font-weight: 600; color: var(--ink-2); font-size: 13px; }
-  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  th, td { text-align: left; padding: 7px 12px 7px 0; border-bottom: 1px solid var(--grid); }
+  th { font: 500 11.5px var(--mono); text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-2); }
+  td.num, th.num { text-align: right; font-family: var(--mono); font-variant-numeric: tabular-nums; }
   details.table-view table { font-size: 13px; }
   #worst td:first-child { white-space: nowrap; }
 
-  dl { margin: 0; }
-  dt { font-weight: 600; margin-top: 12px; }
-  dd { margin: 0; }
-  ul.limits, ol.stages { padding-left: 20px; }
-  ul.limits li, ol.stages li { margin-bottom: 10px; }
-  footer { margin-top: 64px; padding-top: 16px; border-top: 1px solid var(--grid); font-size: 13px; color: var(--ink-2); }
-  footer p { margin-bottom: 6px; }
+  /* The week explorer */
+  .controls { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 16px; }
+  .pills { display: flex; flex-wrap: wrap; gap: 6px; }
+  button { font: 12.5px var(--mono); color: var(--ink-2); background: transparent; border: 1px solid var(--border); border-radius: 999px; padding: 6px 13px; cursor: pointer; }
+  button:hover { color: var(--ink); border-color: rgba(255, 240, 210, 0.22); }
+  button[aria-pressed="true"] { color: var(--accent); background: rgba(247, 184, 61, 0.10); border-color: rgba(247, 184, 61, 0.42); }
+  button:disabled { opacity: 0.35; cursor: default; }
+  .steps button { width: 34px; padding: 6px 0; }
+  .stats { display: flex; flex-wrap: wrap; gap: 4px 22px; font: 12.5px var(--mono); color: var(--ink-2); margin-top: 6px; }
+  .stats b { color: var(--ink); font-weight: 500; }
+  .cal { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--grid); }
+  .cal-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px 20px; }
+  .heat-key { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; font: 11.5px var(--mono); color: var(--ink-2); }
+  .heat-key i { display: inline-block; width: 11px; height: 11px; border-radius: 2px; vertical-align: -1px; margin-right: 5px; }
+  .heat-key i.hol { width: 11px; height: 11px; background: var(--heat-5); position: relative; }
+  .heat-key i.hol::after { content: ""; position: absolute; left: 3.5px; top: 3.5px; width: 4px; height: 4px; border-radius: 50%; background: var(--page); }
+  svg .cell { cursor: pointer; }
+  svg .cell.sel { stroke: var(--ink); stroke-width: 1.5; }
+  svg .cell.cur { stroke: var(--accent); stroke-width: 2; }
+  svg .hol { fill: var(--page); pointer-events: none; }
+  .cal.wait .cell, .cal.wait .hol { opacity: 0; }
+  .cal.sweep .cell, .cal.sweep .hol { animation: cell-in 0.5s ease-out backwards; animation-delay: calc(var(--c) * 7ms); }
+  @keyframes cell-in { from { opacity: 0; } }
+  button.day { border: 0; padding: 0; border-radius: 0; color: var(--accent); font: 14px var(--sans); text-decoration: underline; text-decoration-color: rgba(247, 184, 61, 0.4); text-underline-offset: 3px; }
+  button.day:hover { text-decoration-color: var(--accent); }
 
+  /* Method, limits, stages */
+  dl.facts { display: grid; grid-template-columns: repeat(2, 1fr); gap: 22px 40px; margin: 0 0 8px; }
+  dl.facts dt { font: 12px var(--mono); text-transform: uppercase; letter-spacing: 0.12em; color: var(--accent); margin-bottom: 4px; }
+  dl.facts dd { margin: 0; color: var(--ink-2); }
+  ul.limits { list-style: none; padding: 0; margin: 0; display: grid; gap: 0; }
+  ul.limits li { display: grid; grid-template-columns: 210px 1fr; gap: 6px 40px; padding: 16px 0; border-bottom: 1px solid var(--grid); color: var(--ink-2); }
+  ul.limits li strong { color: var(--ink); font-weight: 550; }
+  .stages { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; list-style: none; padding: 0; margin: 0 0 18px; }
+  .stages li { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 18px 18px 16px; color: var(--ink-2); font-size: 15px; }
+  .stages li strong { display: block; color: var(--ink); font-weight: 600; font-size: 16px; margin: 10px 0 6px; }
+  .tag { display: inline-block; font: 11px var(--mono); text-transform: uppercase; letter-spacing: 0.12em; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--border); color: var(--ink-2); }
+  .tag.done { color: var(--accent); border-color: rgba(247, 184, 61, 0.42); background: rgba(247, 184, 61, 0.08); }
+
+  footer { margin-top: 110px; padding: 26px 0 48px; border-top: 1px solid var(--border); font-size: 13px; color: var(--ink-2); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 18px 40px; }
+  footer p { margin: 0 0 6px; }
+  footer .brand { align-self: flex-start; }
+
+  @media (max-width: 820px) {
+    .intro { grid-template-columns: 1fr; }
+    nav a:not(.gh) { display: none; }
+    ul.limits li { grid-template-columns: 1fr; }
+    .stages { grid-template-columns: 1fr; }
+  }
   @media (max-width: 620px) {
-    main { padding-top: 32px; }
-    h1 { font-size: 28px; }
-    .tiles { grid-template-columns: 1fr; }
+    .wrap { padding: 0 18px; }
+    .brand span { display: none; }
+    .hero { padding-top: 48px; }
+    .lede { font-size: 17px; }
+    .readout { grid-template-columns: 1fr; margin-top: 36px; }
+    .readout > div, .readout > div + div { padding: 18px 0; border-left: 0; }
+    .readout > div + div { border-top: 1px solid var(--border); }
+    section.block { margin-top: 72px; }
+    figure.card { padding: 16px 14px 12px; margin-left: -4px; margin-right: -4px; }
+    dl.facts { grid-template-columns: 1fr; }
     table { font-size: 13px; }
     th, td { padding-right: 8px; }
     #worst .opt { display: none; }
@@ -115,130 +196,208 @@
 </style>
 </head>
 <body>
-<main>
+<div class="wrap">
 
-<header>
-  <p class="kicker">Team Enerlytics · capstone project at neuefische, March 2026 · rebuilt December 2026</p>
-  <h1>Forecasting Germany's electricity demand</h1>
-  <p class="lede">Every hour, a model forecasts how much electricity Germany will draw from the grid 24 hours later. It uses public data only: grid load from SMARD and weather from Open-Meteo.</p>
-  <p class="links"><a href="https://github.com/undorigo/electricity-demand-forecast">Code and notebooks on GitHub</a></p>
-  <noscript><p>The figures and charts on this page need JavaScript. The same results are in the <a href="https://github.com/undorigo/electricity-demand-forecast#readme">README on GitHub</a>.</p></noscript>
+<header class="bar">
+  <a class="brand" href="#top" aria-label="Team Enerlytics, to the top">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="0.75" y="0.75" width="22.5" height="22.5" rx="6" fill="none" stroke="currentColor" stroke-opacity="0.35" stroke-width="1.5"/><path d="M4 16.5c1.6 0 2.2-1.2 3-3.6S8.7 8 10.2 8s1.9 3.4 3.1 3.4 1.6-4.4 3.2-4.4 2 5.6 3.5 9.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <b>ENERLYTICS</b><span>/ load forecast</span>
+  </a>
+  <nav aria-label="Sections">
+    <a href="#explore">Explore</a><a href="#models">Models</a><a href="#misses">Misses</a><a href="#method">Method</a>
+    <a class="gh" href="https://github.com/undorigo/electricity-demand-forecast">GitHub ↗</a>
+  </nav>
 </header>
 
-<section class="tiles" aria-label="Results in short">
-  <div class="tile">
-    <div class="label">Typical miss</div>
-    <div class="value" data-k="rmse"></div>
-    <div class="note">RMSE, where large misses count extra</div>
+<main id="top">
+<section class="hero">
+  <p class="eyebrow">Germany · grid load · 24 hours ahead</p>
+  <h1>Forecasting Germany's electricity demand</h1>
+  <p class="lede">Every hour, a model forecasts how much electricity Germany will draw from the grid <strong>24 hours later</strong>. It uses public data only: grid load from SMARD and weather from Open-Meteo.</p>
+  <p class="meta"><span>Team Enerlytics</span><span>capstone project at neuefische, March 2026</span><span>rebuilt December 2026</span></p>
+  <noscript><p>The figures and charts on this page need JavaScript. The same results are in the <a href="https://github.com/undorigo/electricity-demand-forecast#readme">README on GitHub</a>.</p></noscript>
+
+  <div class="readout" role="group" aria-label="Results in short">
+    <div>
+      <div class="label">Typical miss</div>
+      <div class="value"><span data-k="rmse_v"></span><small>MWh</small></div>
+      <div class="note">RMSE, where large misses count extra</div>
+    </div>
+    <div>
+      <div class="label"><span data-k="vs_dir"></span> the naive rule</div>
+      <div class="value"><span data-k="vs_v"></span><small>%</small></div>
+      <div class="note">“Same hour last week” misses by <span data-k="naive_rmse"></span></div>
+    </div>
+    <div>
+      <div class="label">Average miss</div>
+      <div class="value"><span data-k="mae_v"></span><small>MWh</small></div>
+      <div class="note">About <span data-k="mae_share"></span> of average demand, <span data-k="mean_load"></span></div>
+    </div>
   </div>
-  <div class="tile">
-    <div class="label"><span data-k="vs_dir"></span> the naive rule</div>
-    <div class="value" data-k="vs_naive"></div>
-    <div class="note">“Same hour last week” misses by <span data-k="naive_rmse"></span></div>
-  </div>
-  <div class="tile">
-    <div class="label">Average miss</div>
-    <div class="value" data-k="mae"></div>
-    <div class="note">About <span data-k="mae_share"></span> of average demand, <span data-k="mean_load"></span></div>
-  </div>
+  <p class="small">Scored on <span data-k="test_hours"></span> hours, <span data-k="test_span"></span>, that played no part in training or in choosing any setting. The forecast explains <span data-k="r2_pct"></span> of demand's ups and downs (R² <span data-k="r2"></span>).</p>
 </section>
-<p class="small">Scored on <span data-k="test_hours"></span> hours, <span data-k="test_span"></span>, that played no part in training or in choosing any setting. The forecast explains <span data-k="r2_pct"></span> of demand's ups and downs (R² <span data-k="r2"></span>).</p>
 
-<h2>What is forecast?</h2>
-<p>Grid load: the electricity drawn from Germany's public grid in each hour, as published by the Federal Network Agency on SMARD. It is highest on winter workdays and lowest at night, at weekends and on holidays.</p>
-<figure class="card" id="history">
-  <figcaption><span class="title">Demand peaks every winter, and has been lower since 2022</span>
-    <span class="sub">Weekly average grid load, MWh per hour. Shaded: the test period.</span></figcaption>
-  <div class="plot"></div>
-</figure>
+<section class="block" id="explore">
+  <div class="intro">
+    <p class="eyebrow">Explore</p>
+    <h2>Any week of the test, forecast against what happened</h2>
+    <div class="text">
+      <p>Pick a week, or click a day in the calendar. The page opens on a typical week, <span data-k="week_span"></span>: its average miss, <span data-k="week_mae"></span>, is the median of all whole test weeks.</p>
+      <!-- STORY: true while holidays are not among the inputs (stage 2 adds them). -->
+      <p>In the calendar, the brightest days are the biggest misses, and most of them are public holidays.</p>
+    </div>
+  </div>
+  <figure class="card" id="week">
+    <div class="controls">
+      <div class="pills" role="group" aria-label="Jump to a week">
+        <button type="button" data-preset="typical">Typical week</button>
+        <button type="button" data-preset="worst">Worst week</button>
+        <button type="button" data-preset="best">Best week</button>
+      </div>
+      <div class="pills steps" role="group" aria-label="Step through the weeks">
+        <button type="button" data-step="-1" aria-label="Previous week">←</button>
+        <button type="button" data-step="1" aria-label="Next week">→</button>
+      </div>
+    </div>
+    <figcaption aria-live="polite"><span class="title" id="week-title"></span>
+      <span class="sub">Grid load, MWh per hour: actual, and the forecasts made 24 hours before each hour</span>
+      <span class="stats" id="week-stats"></span></figcaption>
+    <div class="legend"></div>
+    <div class="plot"></div>
+    <div class="cal wait">
+      <div class="cal-head">
+        <span class="small">Every day of the test: the average miss. Click a day to see its week.</span>
+        <span class="heat-key"></span>
+      </div>
+      <div class="plot"></div>
+    </div>
+  </figure>
+</section>
 
-<h2>How close does it get?</h2>
-<p>One week from the test period. It is a typical week: its average miss, <span data-k="week_mae"></span>, is the median of all whole test weeks.</p>
-<figure class="card" id="week">
-  <figcaption><span class="title">A typical week: <span data-k="week_span"></span></span>
-    <span class="sub">Grid load, MWh per hour: actual, and the forecasts made 24 hours before</span></figcaption>
-  <div class="legend"></div>
-  <div class="plot"></div>
-</figure>
+<section class="block" id="models">
+  <div class="intro">
+    <p class="eyebrow">Models</p>
+    <h2>Which model does best?</h2>
+    <div class="text">
+      <p>Five ways to forecast, scored on the same test hours. Every model learned from 2016 to 2023, and every setting was chosen on those years. The naive rule needs no model: it repeats the load from the same hour one week earlier.</p>
+    </div>
+  </div>
+  <figure class="card" id="models-fig">
+    <figcaption><span class="title" data-k="models_title"></span>
+      <span class="sub">Typical miss (RMSE) in the test period, MWh. Dashed line: the naive rule.</span></figcaption>
+    <div class="plot"></div>
+  </figure>
+  <!-- STORY: true for the team's setup; stage 2 gives both an equal tuning budget. -->
+  <p class="small">LightGBM had a 200-trial tuning search, XGBoost an eight-point grid, so the comparison is not yet even.</p>
+</section>
 
-<h2>Which model does best?</h2>
-<p>Five ways to forecast, scored on the same test hours. Every model learned from 2016 to 2023, and every setting was chosen on those years. The naive rule needs no model: it repeats the load from the same hour one week earlier.</p>
-<figure class="card" id="models">
-  <figcaption><span class="title" data-k="models_title"></span>
-    <span class="sub">Typical miss (RMSE) in the test period, MWh. Dashed line: the naive rule.</span></figcaption>
-  <div class="plot"></div>
-</figure>
-<!-- STORY: true for the team's setup; stage 2 gives both an equal tuning budget. -->
-<p class="small">LightGBM had a 200-trial tuning search, XGBoost an eight-point grid, so the comparison is not yet even.</p>
+<section class="block" id="misses">
+  <div class="intro">
+    <p class="eyebrow">Misses</p>
+    <h2>Where does it miss?</h2>
+    <div class="text">
+      <!-- STORY: true while holidays are not among the inputs (stage 2 adds them). -->
+      <p>Mostly on public holidays. Holidays are not among the model's inputs, so it forecasts each one like an ordinary day.</p>
+    </div>
+  </div>
+  <figure class="card" id="kinds">
+    <figcaption><span class="title" data-k="kinds_title"></span>
+      <span class="sub">Average miss (MAE) by the kind of day forecast, MWh</span></figcaption>
+    <div class="plot"></div>
+  </figure>
+  <figure class="card">
+    <figcaption><span class="title">The <span data-k="worst_n"></span> days it missed most</span>
+      <span class="sub">Daily averages, MWh per hour. <span data-k="worst_holidays"></span> of them are public holidays. Click a day to see its week.</span></figcaption>
+    <div class="scroll" style="max-height:none"><table id="worst"></table></div>
+  </figure>
+</section>
 
-<h2>Where does it miss?</h2>
-<!-- STORY: true while holidays are not among the inputs (stage 2 adds them). -->
-<p>Mostly on public holidays. Holidays are not among the model's inputs, so it forecasts each one like an ordinary day.</p>
-<figure class="card" id="kinds">
-  <figcaption><span class="title" data-k="kinds_title"></span>
-    <span class="sub">Average miss (MAE) by the kind of day forecast, MWh</span></figcaption>
-  <div class="plot"></div>
-</figure>
-<figure class="card">
-  <figcaption><span class="title">The <span data-k="worst_n"></span> days it missed most</span>
-    <span class="sub">Daily averages, MWh per hour. <span data-k="worst_holidays"></span> of them are public holidays.</span></figcaption>
-  <div class="scroll" style="max-height:none"><table id="worst"></table></div>
-</figure>
+<section class="block" id="method">
+  <div class="intro">
+    <p class="eyebrow">Method</p>
+    <h2>How it works</h2>
+    <div class="text">
+      <p>The target is grid load: the electricity drawn from Germany's public grid in each hour, as published by the Federal Network Agency on SMARD. It is highest on winter workdays and lowest at night, at weekends and on holidays.</p>
+    </div>
+  </div>
+  <dl class="facts">
+    <div><dt>Data</dt><dd>One row per hour from 2016 to November 2026: grid load from SMARD and seven weather variables from Open-Meteo, averaged over three regions.</dd></div>
+    <div><dt>Inputs</dt><dd>The hour, weekday and month; the load now, a day earlier and a week earlier; temperature, wind, sunshine, cloud, rain and humidity. All are known when the forecast is made.</dd></div>
+    <div><dt>Models</dt><dd>The naive rule, linear regression, random forest, XGBoost, and ten LightGBM models with different random seeds, averaged.</dd></div>
+    <div><dt>Testing</dt><dd>Trained on 2016 to 2023, tested once on <span data-k="test_span"></span>.</dd></div>
+  </dl>
+  <figure class="card" id="history">
+    <figcaption><span class="title">Demand peaks every winter, and has been lower since 2022</span>
+      <span class="sub">Weekly average grid load, MWh per hour. Shaded: the test period.</span></figcaption>
+    <div class="plot"></div>
+  </figure>
+</section>
 
-<h2>How it works</h2>
-<dl>
-  <dt>Data</dt>
-  <dd>One row per hour from 2016 to November 2026: grid load from SMARD and seven weather variables from Open-Meteo, averaged over three regions.</dd>
-  <dt>Inputs</dt>
-  <dd>The hour, weekday and month; the load now, a day earlier and a week earlier; temperature, wind, sunshine, cloud, rain and humidity. All are known when the forecast is made.</dd>
-  <dt>Models</dt>
-  <dd>The naive rule, linear regression, random forest, XGBoost, and ten LightGBM models with different random seeds, averaged.</dd>
-  <dt>Testing</dt>
-  <dd>Trained on 2016 to 2023, tested once on <span data-k="test_span"></span>.</dd>
-</dl>
+<section class="block" id="limits">
+  <div class="intro">
+    <p class="eyebrow">Limits</p>
+    <h2>What it does not know</h2>
+  </div>
+  <ul class="limits">
+    <li><strong>One hour at a time</strong><span>At 09:00 it forecasts 09:00 tomorrow. A real day-ahead schedule covers all 24 hours of the next day and is due before the noon auction.</span></li>
+    <li><strong>Observed weather</strong><span>It uses the weather measured when the forecast is made. In live use only weather forecasts exist, and archived ones start in 2024.</span></li>
+    <li><strong>Holidays</strong><span>It treats a holiday like any other day.</span></li>
+    <li><strong>Central Germany</strong><span>Open-Meteo's free rate limit made the team's download skip <span data-k="grid_skipped"></span> of its <span data-k="grid_total"></span> weather points, and none of the <span data-k="grid_used"></span> left lies between 49° N and 53.5° N.</span></li>
+    <li><strong>How sure it is</strong><span>It gives one number, not a range.</span></li>
+  </ul>
+</section>
 
-<h2>What it does not know</h2>
-<ul class="limits">
-  <li><strong>One hour at a time.</strong> At 09:00 it forecasts 09:00 tomorrow. A real day-ahead schedule covers all 24 hours of the next day and is due before the noon auction.</li>
-  <li><strong>Observed weather.</strong> It uses the weather measured when the forecast is made. In live use only weather forecasts exist, and archived ones start in 2024.</li>
-  <li><strong>Holidays.</strong> It treats a holiday like any other day.</li>
-  <li><strong>Central Germany.</strong> Open-Meteo's free rate limit made the team's download skip <span data-k="grid_skipped"></span> of its <span data-k="grid_total"></span> weather points, and none of the <span data-k="grid_used"></span> left lies between 49° N and 53.5° N.</li>
-  <li><strong>How sure it is.</strong> It gives one number, not a range.</li>
-</ul>
-
-<h2>Where it is heading</h2>
-<ol class="stages">
-  <li><strong>A reproducible code base</strong> (done): the data rebuilt from the public sources with two commands, and the team's models rebuilt and tested.</li>
-  <li><strong>A better model</strong>, each change measured on its own: holiday flags, an equal tuning budget for LightGBM and XGBoost, weather from all <span data-k="grid_total"></span> points, and forecast ranges.</li>
-  <li><strong>Closer to real use</strong>: the whole next day before the auction, archived weather forecasts, and the grid operators' own forecast as a benchmark.</li>
-</ol>
-<p>What daily use would take: <a href="https://github.com/undorigo/electricity-demand-forecast/blob/main/docs/next-steps.md">from a study to daily use</a>.</p>
-
-<footer>
-  <p>Built by Team Enerlytics. Data: Bundesnetzagentur | SMARD.de and Open-Meteo.com, both CC BY 4.0.</p>
-  <p>Figures computed by <code>just site</code> from the results in <a id="reports-link" href="https://github.com/undorigo/electricity-demand-forecast/tree/main/reports">reports/</a> (commit <span data-k="made_commit"></span>) on <span data-k="made_date"></span>.</p>
-</footer>
+<section class="block" id="next">
+  <div class="intro">
+    <p class="eyebrow">Next</p>
+    <h2>Where it is heading</h2>
+    <div class="text"><p>What daily use would take: <a href="https://github.com/undorigo/electricity-demand-forecast/blob/main/docs/next-steps.md">from a study to daily use</a>.</p></div>
+  </div>
+  <ol class="stages">
+    <li><span class="tag done">Done</span><strong>A reproducible code base</strong>The data rebuilt from the public sources with two commands, and the team's models rebuilt and tested.</li>
+    <li><span class="tag">Next</span><strong>A better model</strong>Each change measured on its own: holiday flags, an equal tuning budget for LightGBM and XGBoost, weather from all <span data-k="grid_total"></span> points, and forecast ranges.</li>
+    <li><span class="tag">Then</span><strong>Closer to real use</strong>The whole next day before the auction, archived weather forecasts, and the grid operators' own forecast as a benchmark.</li>
+  </ol>
+</section>
 </main>
 
+<footer>
+  <a class="brand" href="#top" aria-label="Team Enerlytics, to the top">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="0.75" y="0.75" width="22.5" height="22.5" rx="6" fill="none" stroke="currentColor" stroke-opacity="0.35" stroke-width="1.5"/><path d="M4 16.5c1.6 0 2.2-1.2 3-3.6S8.7 8 10.2 8s1.9 3.4 3.1 3.4 1.6-4.4 3.2-4.4 2 5.6 3.5 9.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <b>ENERLYTICS</b>
+  </a>
+  <div>
+    <p>Built by Team Enerlytics. Data: Bundesnetzagentur | SMARD.de and Open-Meteo.com, both CC BY 4.0.</p>
+    <p>Figures computed by <code>just site</code> from the results in <a id="reports-link" href="https://github.com/undorigo/electricity-demand-forecast/tree/main/reports">reports/</a> (commit <span data-k="made_commit"></span>) on <span data-k="made_date"></span>.</p>
+  </div>
+</footer>
+</div>
+
 <script src="data.js"></script>
+<script src="hours.js"></script>
 <script>
 (function () {
   "use strict";
-  const S = window.SITE;
-  if (!S) return;
+  const S = window.SITE, T = window.HOURS;
+  if (!S || !T) return;
   const NS = "http://www.w3.org/2000/svg";
   const nf = new Intl.NumberFormat("en-US");
   const int = (v) => nf.format(Math.round(v));
   const mwh = (v) => int(v) + " MWh";
   const pct = (v) => Math.round(Math.abs(v) * 100) + " %";
   const compact = (v, top) => (top >= 10000 ? nf.format(v / 1000) + "K" : int(v));
+  const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  const C = { ink: css("--ink"), mark: css("--mark"), context: css("--context"),
+              heat: [1, 2, 3, 4, 5].map((k) => css("--heat-" + k)) };
 
   // ── Numbers into the text ─────────────────────────────────────────────────
   const H = S.headline;
   const holidays = S.worst.filter((d) => d.holiday).length;
   const binds = {
-    rmse: mwh(H.rmse), mae: mwh(H.mae), naive_rmse: mwh(H.naive_rmse), mean_load: mwh(H.mean_load),
-    vs_naive: pct(H.vs_naive), vs_dir: H.vs_naive < 0 ? "Below" : "Above", mae_share: pct(H.mae_share),
+    rmse_v: int(H.rmse), mae_v: int(H.mae),
+    naive_rmse: mwh(H.naive_rmse), mean_load: mwh(H.mean_load),
+    vs_v: Math.round(Math.abs(H.vs_naive) * 100), vs_dir: H.vs_naive < 0 ? "Below" : "Above", mae_share: pct(H.mae_share),
     r2: H.r2.toFixed(2), r2_pct: pct(H.r2), test_hours: int(H.test_hours), test_span: H.test_span,
     week_span: S.week.span, week_mae: mwh(S.week.mae),
     models_title: S.models_title, kinds_title: S.kinds_title,
@@ -289,7 +448,7 @@
         if (title) node("div", "when", title, tip);
         rows.forEach((r) => {
           const row = node("div", "row", undefined, tip);
-          if (r.color) { const k = node("span", "key", undefined, row); k.style.setProperty("--key", r.color); }
+          if (r.color) { const k = node("span", r.square ? "key sq" : "key", undefined, row); k.style.setProperty("--key", r.color); }
           node("b", "", r.value, row);
           node("span", "name", r.name, row);
         });
@@ -306,41 +465,89 @@
   function tableView(figure, cols, rows) {
     const d = node("details", "table-view", undefined, figure);
     node("summary", "", "Show the numbers", d);
-    const wrap = node("div", "scroll", undefined, d);
-    fillTable(node("table", "", undefined, wrap), cols, rows);
+    const table = node("table", "", undefined, node("div", "scroll", undefined, d));
+    fillTable(table, cols, rows);
+    return table;
   }
   function fillTable(table, cols, rows) {
+    table.textContent = "";
     const tr = node("tr", "", undefined, node("thead", "", undefined, table));
     const cls = (c) => [c.num ? "num" : "", c.opt ? "opt" : ""].join(" ").trim();
     cols.forEach((c) => node("th", cls(c), c.label, tr));
     const body = node("tbody", "", undefined, table);
     rows.forEach((r) => {
       const row = node("tr", "", undefined, body);
-      r.forEach((v, i) => node("td", cls(cols[i]), v, row));
+      r.forEach((v, i) => {
+        const td = node("td", cls(cols[i]), undefined, row);
+        if (v instanceof Node) td.appendChild(v); else td.textContent = v;
+      });
+    });
+  }
+
+  // ── Motion: lines sweep in and bars grow once, when first scrolled into view ─
+  const io = calm || !("IntersectionObserver" in window) ? null : new IntersectionObserver((entries) => {
+    entries.forEach((e) => {
+      if (!e.isIntersecting) return;
+      io.unobserve(e.target);
+      e.target.dataset.seen = "1";
+      if (e.target.reveal) e.target.reveal();
+    });
+  }, { threshold: 0.25 });
+  const waiting = (fig) => Boolean(io) && !fig.dataset.seen;
+  const ease = "cubic-bezier(.25,.7,.2,1)";
+  // A line chart's lines sit under a clip that opens left to right, so all lines move through time together
+  function hideLines(clip) { clip.setAttribute("width", 0); }
+  function sweep(clip, ms) {
+    const full = +clip.dataset.full;
+    if (calm) { clip.setAttribute("width", full); return; }
+    clip.setAttribute("width", 0);
+    let start = null;
+    requestAnimationFrame(function frame(now) {
+      start ??= now;
+      const k = Math.min(1, (now - start) / ms);
+      clip.setAttribute("width", full * (1 - Math.pow(1 - k, 3)));
+      if (k < 1) requestAnimationFrame(frame);
+    });
+  }
+  function hideBars(bars) { bars.forEach((b) => { b.style.transform = "scaleX(0)"; }); }
+  function growBars(bars) {
+    bars.forEach((b, i) => {
+      b.style.transform = "";
+      if (!calm) b.animate([{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }],
+        { duration: 700, delay: i * 70, easing: ease, fill: "backwards" });
     });
   }
 
   // ── Line chart with a crosshair that snaps to the nearest hour or week ────
+  // Values may be null (no forecast for that hour): the line breaks there.
+  // Returns the clip over the lines, for the sweep.
+  let clips = 0;
   function lineChart(host, o) {
     host.textContent = "";
-    const W = host.clientWidth, Ht = o.height;
-    const m = { t: o.band ? 24 : 8, r: 10, b: 26, l: 40 };
+    const W = host.clientWidth, Ht = o.height, bands = o.bands || [];
+    const m = { t: bands.length ? 24 : 8, r: 12, b: 26, l: 44 };
     const chart = svg("svg", { class: "chart", width: W, height: Ht, role: "img", tabindex: 0, "aria-label": o.aria }, host);
-    const all = o.series.flatMap((s) => s.values);
+    const all = o.series.flatMap((s) => s.values).filter((v) => v !== null);
     const ticks = niceTicks(Math.min(...all), Math.max(...all), 4);
     const lo = ticks[0], hi = ticks[ticks.length - 1], top = hi;
     const x0 = o.xMin ?? o.xs[0], x1 = o.xs[o.xs.length - 1];
     const X = (v) => m.l + ((v - x0) / (x1 - x0)) * (W - m.l - m.r);
     const Y = (v) => m.t + ((hi - v) / (hi - lo)) * (Ht - m.t - m.b);
 
-    if (o.band) {
-      const a = X(o.band.from), b = X(o.band.to);
-      svg("rect", { class: "band", x: a, y: m.t, width: b - a, height: Ht - m.t - m.b }, chart);
-      svg("text", { x: a + 4, y: m.t - 8 }, chart).textContent = o.band.label;
-    }
+    bands.forEach((b) => {
+      const a = X(b.from), z = X(Math.min(b.to, x1));
+      svg("rect", { class: "band", x: a, y: m.t, width: z - a, height: Ht - m.t - m.b }, chart);
+      if (!b.label) return;
+      const t = svg("text", { x: a + 4, y: m.t - 8 }, chart);
+      for (const label of [b.label, b.short]) {          // the name if it fits, else the short form, else none
+        t.textContent = label || "";
+        if (t.getBBox().width <= (b.fit ? z - a - 4 : Infinity)) return;
+      }
+      t.remove();
+    });
     ticks.forEach((t) => {
       svg("line", { class: t === lo ? "axis" : "grid", x1: m.l, x2: W - m.r, y1: Y(t), y2: Y(t) }, chart);
-      svg("text", { x: m.l - 6, y: Y(t) + 4, "text-anchor": "end" }, chart).textContent = compact(t, top);
+      svg("text", { x: m.l - 8, y: Y(t) + 4, "text-anchor": "end" }, chart).textContent = compact(t, top);
     });
     (o.xGrid || []).forEach((x) => svg("line", { class: "grid", x1: X(x), x2: X(x), y1: m.t, y2: Ht - m.b }, chart));
     const minGap = o.minLabelGap || 40;
@@ -351,9 +558,17 @@
       last = px;
       svg("text", { x: px, y: Ht - 8, "text-anchor": "middle" }, chart).textContent = t.label;
     });
+    const id = "lines-" + ++clips;
+    const clip = svg("rect", { x: 0, y: 0, width: W, height: Ht }, svg("clipPath", { id }, chart));
+    clip.dataset.full = W;
+    const lines = svg("g", { "clip-path": `url(#${id})` }, chart);
     o.series.forEach((s) => {
-      const d = s.values.map((v, i) => (i ? "L" : "M") + X(o.xs[i]).toFixed(1) + "," + Y(v).toFixed(1)).join("");
-      svg("path", { class: "line", d, stroke: s.color }, chart);
+      let d = "", pen = "M";
+      s.values.forEach((v, i) => {
+        if (v === null) { pen = "M"; return; }
+        d += pen + X(o.xs[i]).toFixed(1) + "," + Y(v).toFixed(1); pen = "L";
+      });
+      svg("path", { class: "line", d, stroke: s.color }, lines);
     });
 
     // Hover and keyboard: one readout for every series at the nearest x
@@ -366,10 +581,12 @@
       const px = X(o.xs[i]);
       cross.setAttribute("x1", px); cross.setAttribute("x2", px); cross.setAttribute("visibility", "visible");
       o.series.forEach((s, k) => {
-        dots[k].setAttribute("cx", px); dots[k].setAttribute("cy", Y(s.values[i]));
-        dots[k].setAttribute("visibility", "visible");
+        const v = s.values[i];
+        dots[k].setAttribute("visibility", v === null ? "hidden" : "visible");
+        if (v !== null) { dots[k].setAttribute("cx", px); dots[k].setAttribute("cy", Y(v)); }
       });
-      const rows = o.series.map((s) => ({ color: s.color, value: mwh(s.values[i]), name: s.name }));
+      const rows = o.series.filter((s) => s.values[i] !== null)
+        .map((s) => ({ color: s.color, value: mwh(s.values[i]), name: s.name })).reverse();
       tip.show(o.tipTitle(i), rows, px, m.t);
     }
     function hide() {
@@ -394,35 +611,38 @@
       else return;
       e.preventDefault();
     });
+    return clip;
   }
 
   // ── Horizontal bars: value at the tip, rounded data end, hover per bar ────
   function barChart(host, o) {
     host.textContent = "";
     const W = host.clientWidth, narrow = W < 520;
-    const labelW = narrow ? 0 : 200, rowH = narrow ? 46 : 36, barH = 20, top = o.ref ? 24 : 4;
+    const labelW = narrow ? 0 : 210, rowH = narrow ? 46 : 38, barH = 20, top = o.ref ? 24 : 4;
     const Ht = top + rowH * o.rows.length;
     const chart = svg("svg", { class: "chart", width: W, height: Ht, role: "img", "aria-label": o.aria }, host);
     const max = Math.max(...o.rows.map((r) => r.value), o.ref ? o.ref.value : 0);
     const x0 = labelW, x1 = W - 64;
     const X = (v) => x0 + (v / max) * (x1 - x0);
     const tip = tooltip(host);
-    o.rows.forEach((r, i) => {
+    const bars = o.rows.map((r, i) => {
       const y = top + i * rowH, yb = narrow ? y + 20 : y + (rowH - barH) / 2;
-      svg("text", { class: "ink", x: 0, y: narrow ? y + 14 : yb + barH / 2 + 4 }, chart).textContent = r.label;
+      svg("text", { class: "ink", x: 0, y: narrow ? y + 14 : yb + barH / 2 + 5 }, chart).textContent = r.label;
       const end = X(r.value), rad = Math.min(4, end - x0);
       const bar = svg("path", {
         class: "bar", fill: r.color,
         d: `M${x0},${yb}H${end - rad}A${rad},${rad} 0 0 1 ${end},${yb + rad}V${yb + barH - rad}` +
            `A${rad},${rad} 0 0 1 ${end - rad},${yb + barH}H${x0}Z`,
       }, chart);
-      svg("text", { x: end + 6, y: yb + barH / 2 + 4 }, chart).textContent = int(r.value);
+      bar.style.transformOrigin = `${x0}px ${yb}px`;
+      svg("text", { x: end + 7, y: yb + barH / 2 + 4 }, chart).textContent = int(r.value);
       const hit = svg("rect", { class: "hit", x: 0, y, width: W, height: rowH, tabindex: 0,
         "aria-label": r.label + ": " + mwh(r.value) }, chart);
-      const on = () => { bar.classList.add("lift"); tip.show(r.label, r.tip, Math.min(end, W - 170), yb + barH); };
+      const on = () => { bar.classList.add("lift"); tip.show(r.label, r.tip, Math.min(end, W - 180), yb + barH); };
       const off = () => { bar.classList.remove("lift"); tip.hide(); };
       hit.addEventListener("pointerenter", on); hit.addEventListener("pointerleave", off);
       hit.addEventListener("focus", on); hit.addEventListener("blur", off);
+      return bar;
     });
     svg("line", { class: "axis", x1: x0, x2: x0, y1: top - 4, y2: Ht }, chart);
     if (o.ref) {
@@ -433,53 +653,236 @@
       const w = label.getBBox().width;
       if (px + w / 2 > W) { label.setAttribute("text-anchor", "end"); label.setAttribute("x", W); }
     }
+    return bars;
   }
 
-  // ── The four charts ───────────────────────────────────────────────────────
-  const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  // ── The week explorer: one week of hours, chosen by button or calendar ────
+  const D = T.days, Wk = T.weeks, nWeeks = Wk.first.length;
+  const t0 = Date.parse(T.start);
+  const hourFmt = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Berlin", weekday: "short", day: "numeric",
+    month: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+  const dayUTC = (s) => Date.parse(s + "T00:00:00Z");
+  const dayFmt = (s, o) => new Date(dayUTC(s)).toLocaleDateString("en-GB", Object.assign({ timeZone: "UTC" }, o));
+  const naiveAt = (i) => (i >= 168 ? T.load[i - 168] : null);   // the naive rule: the load one week earlier
+  const dayWeek = [];                                            // day -> the week it belongs to
+  for (let d = 0, k = 0; d < D.first.length; d++) {
+    while (k + 1 < nWeeks && Wk.first[k + 1] <= D.first[d]) k++;
+    dayWeek.push(k);
+  }
+  const EDGES = [1500, 2500, 4000, 6000];                        // MWh: the calendar's colour steps
+  const heat = (v) => C.heat[EDGES.filter((e) => v >= e).length];
   const fig = (id) => document.getElementById(id);
+  const weekFig = fig("week");
+  let sel = S.week.typical, weekClip = null;
+
+  function weekSeries(k) {
+    const f = Wk.first[k], idx = Array.from({ length: Wk.hours[k] }, (_, j) => f + j);
+    const series = [
+      { name: "same hour last week", values: idx.map(naiveAt), color: C.context },
+      { name: "actual", values: idx.map((i) => T.load[i]), color: C.ink },
+      { name: H.model + " forecast", values: idx.map((i) => T.forecast[i]), color: C.mark },
+    ].filter((s) => s.values.some((v) => v !== null));
+    const days = dayWeek.map((w, d) => (w === k ? d : -1)).filter((d) => d >= 0);
+    return { f, idx, series, days };
+  }
+
+  function renderWeek(motion) {
+    const w = weekSeries(sel), plot = weekFig.querySelector(".plot");
+    const short = plot.clientWidth < 560;
+    fig("week-title").textContent = Wk.span[sel];
+    const stats = fig("week-stats");
+    stats.textContent = "";
+    const stat = (label, value) => { const s = node("span", "", label + " ", stats); node("b", "", value, s); };
+    stat("Average miss", mwh(Wk.mae[sel]));
+    if (Wk.naive_mae[sel] !== null) stat("Same hour last week", mwh(Wk.naive_mae[sel]));
+    const named = w.days.filter((d) => T.holidays[D.date[d]]);
+    if (named.length) stat("Holiday", named.map((d) => T.holidays[D.date[d]]).join(", "));
+
+    const legend = weekFig.querySelector(".legend");
+    legend.textContent = "";
+    ["actual", H.model + " forecast", "same hour last week"]
+      .map((name) => w.series.find((s) => s.name === name)).filter(Boolean).forEach((s) =>
+      node("span", "", s.name.charAt(0).toUpperCase() + s.name.slice(1), legend).style.setProperty("--key", s.color));
+
+    weekClip = lineChart(plot, {
+      height: 300, xs: w.idx.map((_, j) => j), series: w.series,
+      xTicks: w.days.map((d) => ({ x: D.first[d] - w.f + 12,
+        label: dayFmt(D.date[d], short ? { weekday: "short" } : { weekday: "short", day: "numeric" }) })),
+      xGrid: w.days.slice(1).map((d) => D.first[d] - w.f),
+      bands: named.map((d) => ({ from: D.first[d] - w.f, to: D.first[d] - w.f + 24,
+        label: T.holidays[D.date[d]], short: "Holiday", fit: true })),
+      tipTitle: (j) => hourFmt.format(t0 + (w.f + j) * 3600e3), bigStep: 24, minLabelGap: 34,
+      aria: "Hourly grid load, " + Wk.span[sel] + ": actual, " + H.model + " forecast and the naive rule. " +
+        "Use the arrow keys to read values.",
+    });
+    if (motion === "draw") sweep(weekClip, 700);
+    else if (waiting(weekFig)) hideLines(weekClip);
+
+    weekFig.querySelectorAll("[data-preset]").forEach((b) =>
+      b.setAttribute("aria-pressed", String(S.week[b.dataset.preset] === sel)));
+    weekFig.querySelector('[data-step="-1"]').disabled = sel === 0;
+    weekFig.querySelector('[data-step="1"]').disabled = sel === nWeeks - 1;
+    fillTable(weekTable, [{ label: "Hour" }, { label: "Actual", num: true }, { label: H.model, num: true },
+      { label: "Same hour last week", num: true }],
+      w.idx.map((i) => [hourFmt.format(t0 + i * 3600e3), int(T.load[i]), int(T.forecast[i]),
+        naiveAt(i) === null ? "" : int(naiveAt(i))]));
+    markWeek();
+  }
+
+  function choose(k, motion) {
+    sel = Math.max(0, Math.min(nWeeks - 1, k));
+    renderWeek(motion);
+  }
+
+  // The calendar: a column per week, Monday at the top, one row of columns per year
+  let cells = [], cursor = null;
+  function renderCalendar() {
+    const host = weekFig.querySelector(".cal .plot");
+    host.textContent = "";
+    const W = host.clientWidth, gap = 3;
+    let labelW = 44, per = 53, cell = Math.floor((W - labelW) / per) - gap;
+    if (cell < 10) { labelW = 0; per = 27; cell = Math.floor(W / per) - gap; }
+    cell = Math.min(cell, 15);
+    const step = cell + gap, monthH = 18, yearH = labelW ? 0 : 16, rowGap = 14;
+
+    const years = [];
+    D.date.forEach((s, d) => {
+      const y = +s.slice(0, 4);
+      if (!years.length || years[years.length - 1].y !== y) years.push({ y, days: [] });
+      years[years.length - 1].days.push(d);
+    });
+    const layout = [];                                     // one entry per row of columns
+    years.forEach(({ y, days }) => {
+      const jan1 = Date.UTC(y, 0, 1), lead = (new Date(jan1).getUTCDay() + 6) % 7;
+      const pos = days.map((d) => { const n = (dayUTC(D.date[d]) - jan1) / 864e5 + lead; return [d, Math.floor(n / 7), n % 7]; });
+      const last = pos[pos.length - 1][1];
+      for (let c0 = 0; c0 <= last; c0 += per) {
+        layout.push({ y, c0, first: c0 === 0, jan1, lead, pos: pos.filter((p) => p[1] >= c0 && p[1] < c0 + per) });
+      }
+    });
+    const rowH = yearH + monthH + 7 * step + rowGap;
+    const chart = svg("svg", { class: "chart", width: W, height: layout.length * rowH - rowGap, role: "img", tabindex: 0,
+      "aria-label": "Calendar of the test period, one square per day, coloured by the average miss. " +
+        "Use the arrow keys to move between days and Enter to show a day's week." }, host);
+    const tip = tooltip(host);
+    cells = [];
+    let colBase = 0;
+    layout.forEach((row, r) => {
+      const top = r * rowH;
+      if (yearH && row.first) svg("text", { class: "ink", x: 0, y: top + 12 }, chart).textContent = String(row.y);
+      if (labelW && row.first) svg("text", { class: "ink", x: 0, y: top + yearH + monthH + 11 }, chart).textContent = String(row.y);
+      let lastX = -Infinity, lastMonth = -1;
+      const lastCol = Math.max(...row.pos.map((p) => p[1]));
+      for (let c = row.c0; c <= lastCol; c++) {          // a month's name over its first Monday, as on GitHub
+        const monday = new Date(Math.max(row.jan1, row.jan1 + (c * 7 - row.lead) * 864e5));
+        const mth = monday.getUTCMonth(), x = labelW + (c - row.c0) * step;
+        if (mth === lastMonth) continue;
+        lastMonth = mth;
+        if (x - lastX < 30 || (c > lastCol - 2 && lastCol - row.c0 > 4)) continue;   // no crowding, no stray name at a row's end
+        lastX = x;
+        svg("text", { x, y: top + yearH + 12 }, chart).textContent =
+          monday.toLocaleDateString("en-GB", { month: "short", timeZone: "UTC" });
+      }
+      row.pos.forEach(([d, c, wd]) => {
+        const x = labelW + (c - row.c0) * step, y = top + yearH + monthH + wd * step;
+        const rect = svg("rect", { class: "cell", x, y, width: cell, height: cell, rx: 2, fill: heat(D.miss[d]) }, chart);
+        rect.style.setProperty("--c", colBase + c - row.c0);
+        rect.dataset.d = d;
+        cells[d] = rect;
+        if (T.holidays[D.date[d]]) {
+          svg("circle", { class: "hol", cx: x + cell / 2, cy: y + cell / 2, r: Math.max(1.5, cell * 0.15) }, chart)
+            .style.setProperty("--c", colBase + c - row.c0);
+        }
+      });
+      colBase += per;
+    });
+
+    function show(d) {
+      const r = cells[d], s = D.date[d], name = T.holidays[s];
+      const rows = [{ color: heat(D.miss[d]), square: true, value: mwh(D.miss[d]), name: "average miss" }];
+      if (D.naive_miss[d] !== null) rows.push({ value: mwh(D.naive_miss[d]), name: "same hour last week" });
+      tip.show(dayFmt(s, { weekday: "short", day: "numeric", month: "short", year: "numeric" }) + (name ? " · " + name : ""),
+        rows, +r.getAttribute("x") + cell, +r.getAttribute("y"));
+    }
+    function move(d) {
+      if (cursor !== null && cells[cursor]) cells[cursor].classList.remove("cur");
+      cursor = Math.max(0, Math.min(D.date.length - 1, d));
+      cells[cursor].classList.add("cur");
+      show(cursor);
+    }
+    chart.addEventListener("pointermove", (e) => { const d = e.target.dataset && e.target.dataset.d; if (d !== undefined) show(+d); else tip.hide(); });
+    chart.addEventListener("pointerleave", () => tip.hide());
+    chart.addEventListener("click", (e) => { const d = e.target.dataset && e.target.dataset.d; if (d !== undefined) choose(dayWeek[+d], "draw"); });
+    chart.addEventListener("focus", () => move(cursor ?? D.first.findIndex((_, d) => dayWeek[d] === sel)));
+    chart.addEventListener("blur", () => { if (cursor !== null && cells[cursor]) cells[cursor].classList.remove("cur"); tip.hide(); });
+    chart.addEventListener("keydown", (e) => {
+      const by = { ArrowRight: 7, ArrowLeft: -7, ArrowDown: 1, ArrowUp: -1 }[e.key];
+      if (by) move(cursor + by);
+      else if ((e.key === "Enter" || e.key === " ") && cursor !== null) choose(dayWeek[cursor], "draw");
+      else if (e.key === "Escape") tip.hide();
+      else return;
+      e.preventDefault();
+    });
+    markWeek();
+  }
+  function markWeek() {
+    cells.forEach((r, d) => r && r.classList.toggle("sel", dayWeek[d] === sel));
+  }
+
+  // The calendar's key, from the same steps as its colours
+  const key = weekFig.querySelector(".heat-key");
+  node("span", "", "MWh", key);
+  C.heat.forEach((c, i) => {
+    const s = node("span", "", i === 0 ? "under " + int(EDGES[0]) : int(EDGES[i - 1]) + (i === C.heat.length - 1 ? "+" : ""), key);
+    const sw = document.createElement("i"); sw.style.background = c; s.prepend(sw);
+  });
+  const holKey = node("span", "", "public holiday", key);
+  holKey.prepend(Object.assign(document.createElement("i"), { className: "hol" }));
+
+  weekFig.querySelectorAll("[data-preset]").forEach((b) =>
+    b.addEventListener("click", () => choose(S.week[b.dataset.preset], "draw")));
+  weekFig.querySelectorAll("[data-step]").forEach((b) =>
+    b.addEventListener("click", () => choose(sel + Number(b.dataset.step), "draw")));
+  const weekTable = tableView(weekFig, [], []);
+  tableView(weekFig, [{ label: "Day" }, { label: "Holiday" }, { label: "Average miss", num: true },
+    { label: "Same hour last week", num: true }],
+    D.date.map((s, d) => [dayFmt(s, { weekday: "short", day: "2-digit", month: "short", year: "numeric" }),
+      T.holidays[s] || "", int(D.miss[d]), D.naive_miss[d] === null ? "" : int(D.naive_miss[d])]))
+    .closest("details").querySelector("summary").textContent = "Show the numbers for every day";
+  weekTable.closest("details").querySelector("summary").textContent = "Show the numbers for this week";
+  weekFig.reveal = () => {
+    sweep(weekClip, 1400);
+    const cal = weekFig.querySelector(".cal");
+    cal.classList.remove("wait"); cal.classList.add("sweep");
+    setTimeout(() => cal.classList.remove("sweep"), 2200);
+  };
+  if (!io) weekFig.querySelector(".cal").classList.remove("wait");
+
+  // ── The other charts ──────────────────────────────────────────────────────
   const day = (s) => Date.parse(s + "T00:00:00Z");
   const dateLabel = (s) => new Date(day(s)).toLocaleDateString("en-GB",
     { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
-
-  const hist = S.history, week = S.week;
+  const hist = S.history;
   const naive = S.models.find((m) => m.naive);
   const models = S.models.filter((m) => !m.naive).sort((a, b) => b.rmse - a.rmse);
   const vs = (m) => (m.vs_naive < 0 ? "−" : "+") + pct(m.vs_naive);
 
-  function render() {
-    const blue = css("--s1"), ink = css("--ink"), context = css("--context");
-    const histXs = hist.week_end.map(day);
-    lineChart(fig("history").querySelector(".plot"), {
-      height: 260, xs: histXs, xMin: Date.UTC(2016, 0, 1), series: [{ name: "weekly average", values: hist.load, color: blue }],
+  function renderOthers() {
+    const histFig = fig("history"), histXs = hist.week_end.map(day);
+    const histClip = lineChart(histFig.querySelector(".plot"), {
+      height: 260, xs: histXs, xMin: Date.UTC(2016, 0, 1), series: [{ name: "weekly average", values: hist.load, color: C.mark }],
       xTicks: Array.from({ length: 12 }, (_, k) => ({ x: Date.UTC(2016 + k, 0, 1), label: String(2016 + k) }))
         .filter((t) => t.x <= histXs[histXs.length - 1]),
-      band: { from: day(H.test_from), to: day(H.test_to), label: "Test period" },
+      bands: [{ from: day(H.test_from), to: day(H.test_to), label: "Test period" }],
       tipTitle: (i) => "Week to " + dateLabel(hist.week_end[i]), bigStep: 52, minLabelGap: 44,
       aria: "Weekly average grid load in Germany from 2016 to November 2026. Use the arrow keys to read values.",
     });
+    if (waiting(histFig)) { hideLines(histClip); histFig.reveal = () => sweep(histClip, 1600); }
 
-    const wk = fig("week");
-    const series = [
-      { name: "actual", values: week.actual, color: ink },
-      { name: "LightGBM forecast", values: week.forecast, color: blue },
-      { name: "same hour last week", values: week.naive, color: context },
-    ];
-    const legend = wk.querySelector(".legend");
-    legend.textContent = "";
-    series.forEach((s) => node("span", "", s.name.charAt(0).toUpperCase() + s.name.slice(1), legend).style.setProperty("--key", s.color));
-    const short = wk.querySelector(".plot").clientWidth < 520;          // "Mon" instead of "Mon 10" on phones
-    lineChart(wk.querySelector(".plot"), {
-      height: 280, xs: week.actual.map((_, i) => i), series: [series[2], series[0], series[1]],
-      xTicks: week.days.map(([i, label]) => ({ x: i + 12, label: short ? label.slice(0, 3) : label })),
-      xGrid: week.days.slice(1).map(([i]) => i),
-      tipTitle: (i) => week.hours[i], bigStep: 24, minLabelGap: 36,
-      aria: "Hourly grid load for one typical test week: actual, LightGBM forecast and the naive rule. Use the arrow keys to read values.",
-    });
-
-    barChart(fig("models").querySelector(".plot"), {
+    const modelsFig = fig("models-fig");
+    const modelBars = barChart(modelsFig.querySelector(".plot"), {
       rows: models.map((m) => ({
-        label: m.label, value: m.rmse, color: m.result ? blue : context,
+        label: m.label, value: m.rmse, color: m.result ? C.mark : C.context,
         tip: [{ value: mwh(m.rmse), name: "RMSE" }, { value: mwh(m.mae), name: "MAE" },
               { value: m.r2.toFixed(3), name: "R²" }, { value: vs(m), name: "against the naive rule" }],
       })),
@@ -487,42 +890,49 @@
       aria: "Test RMSE by model: " + models.map((m) => m.label + " " + mwh(m.rmse)).join(", ") +
         "; naive rule " + mwh(naive.rmse) + ".",
     });
+    if (waiting(modelsFig)) { hideBars(modelBars); modelsFig.reveal = () => growBars(modelBars); }
 
-    barChart(fig("kinds").querySelector(".plot"), {
+    const kindsFig = fig("kinds");
+    const kindBars = barChart(kindsFig.querySelector(".plot"), {
       rows: S.kinds.map((k) => ({
-        label: k.label, value: k.mae, color: blue,
-        tip: [{ value: mwh(k.mae), name: "LightGBM" }, { value: mwh(k.naive_mae), name: "same hour last week" },
+        label: k.label, value: k.mae, color: C.mark,
+        tip: [{ value: mwh(k.mae), name: H.model }, { value: mwh(k.naive_mae), name: "same hour last week" },
               { value: int(k.hours), name: "hours" }],
       })),
       aria: "Average miss by kind of day: " + S.kinds.map((k) => k.label + " " + mwh(k.mae)).join(", ") + ".",
     });
+    if (waiting(kindsFig)) { hideBars(kindBars); kindsFig.reveal = () => growBars(kindBars); }
   }
 
   // Table views: the numbers behind each chart, without hovering
   tableView(fig("history"), [{ label: "Week to" }, { label: "Average load, MWh", num: true }],
     hist.week_end.map((d, i) => [dateLabel(d), int(hist.load[i])]));
-  tableView(fig("week"), [{ label: "Hour" }, { label: "Actual", num: true }, { label: "LightGBM", num: true },
-    { label: "Same hour last week", num: true }],
-    week.hours.map((h, i) => [h, int(week.actual[i]), int(week.forecast[i]), int(week.naive[i])]));
-  tableView(fig("models"), [{ label: "Model" }, { label: "RMSE, MWh", num: true }, { label: "MAE, MWh", num: true },
+  tableView(fig("models-fig"), [{ label: "Model" }, { label: "RMSE, MWh", num: true }, { label: "MAE, MWh", num: true },
     { label: "R²", num: true }, { label: "Against the naive rule", num: true }],
     [naive].concat(models.slice().reverse()).map((m) => [m.label, int(m.rmse), int(m.mae), m.r2.toFixed(3),
       m.vs_naive === null ? "" : vs(m)]));
-  tableView(fig("kinds"), [{ label: "Kind of day" }, { label: "Hours", num: true }, { label: "LightGBM MAE", num: true },
+  tableView(fig("kinds"), [{ label: "Kind of day" }, { label: "Hours", num: true }, { label: H.model + " MAE", num: true },
     { label: "Same hour last week MAE", num: true }],
     S.kinds.map((k) => [k.label, int(k.hours), int(k.mae), int(k.naive_mae)]));
-  fillTable(document.getElementById("worst"), [{ label: "Day" }, { label: "Holiday" },
+  fillTable(fig("worst"), [{ label: "Day" }, { label: "Holiday" },
     { label: "Average miss", num: true }, { label: "Actual", num: true, opt: true },
     { label: "Forecast", num: true, opt: true }],
-    S.worst.map((d) => [d.day, d.holiday, int(d.miss), int(d.actual), int(d.forecast)]));
+    S.worst.map((d) => {
+      const b = node("button", "day", d.day);
+      b.type = "button";
+      b.setAttribute("aria-label", "Show the week of " + d.day + " in the explorer");
+      b.addEventListener("click", () => { choose(d.week, "draw"); fig("explore").scrollIntoView(); });
+      return [b, d.holiday, int(d.miss), int(d.actual), int(d.forecast)];
+    }));
 
+  function render() { renderWeek(); renderCalendar(); renderOthers(); }
   render();
+  ["week", "history", "models-fig", "kinds"].forEach((id) => io && io.observe(fig(id)));
   let width = document.querySelector("main").clientWidth;
   new ResizeObserver(() => {
     const w = document.querySelector("main").clientWidth;
     if (w !== width) { width = w; render(); }
   }).observe(document.querySelector("main"));
-  window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", render);
 })();
 </script>
 </body>

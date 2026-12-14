@@ -36,8 +36,8 @@ dataset:
 reproduce *args:
     {{py}} -m scripts.reproduce {{args}}
 
-# The project page's numbers: docs/data.js, from reports/ (and the dataset, for the demand
-# history; without it the history already there is kept). Seconds. Commit docs/data.js after.
+# The project page's numbers: docs/data.js and docs/hours.js, from reports/ (and the dataset, for
+# the demand history; without it the history already there is kept). Seconds. Commit both after.
 site:
     {{py}} -m scripts.build_site
 
