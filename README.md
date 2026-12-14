@@ -12,9 +12,9 @@ Built by Team Enerlytics, a three-person capstone project at neuefische, March 2
 
 **The question.** Suppliers and grid operators commit tomorrow's electricity today. Every megawatt-hour a forecast misses has to be bought or sold at short notice. How close can a forecast get with public data only?
 
-**The answer.** A LightGBM ensemble misses by **2,284 MWh** (RMSE) and explains **94 %** of demand's ups and downs (R² 0.94). That is **43 % below the naive rule** "same hour last week". It was measured on 18,288 hours from January 2024 to January 2026 that played no part in training or in choosing any setting.
+**The answer.** A LightGBM ensemble has an RMSE of **2,284 MWh**, **43 % lower** than the naive rule "same hour last week" (4,031 MWh). RMSE is the measure the models are compared on: lower is better, and large misses weigh more than small ones. The test covered 18,288 hours, January 2024 to January 2026, that played no part in training or in choosing any setting.
 
-| Model | Test RMSE | R² | Against the naive rule |
+| Model | Test RMSE | R² | RMSE against the naive rule |
 |---|---|---|---|
 | Naive rule: same hour last week | 4,031 MWh | 0.812 |  |
 | Linear regression | 5,368 MWh | 0.666 | +33 % |
@@ -24,7 +24,7 @@ Built by Team Enerlytics, a three-person capstone project at neuefische, March 2
 
 All models share one split, one set of inputs and one test window ([notebook 3](notebooks/03_model_comparison.ipynb)). They are set up as the team set them up; LightGBM had a 200-trial tuning search, XGBoost an eight-point grid, so the comparison is not yet even.
 
-In an average hour the forecast is off by 1,566 MWh (MAE), about 3 % of the 53,474 MWh Germany drew from the grid in an average test hour.
+The average miss (MAE) is 1,566 MWh: in an average hour the forecast is off by that much, too high or too low. That is about 3 % of the 53,474 MWh Germany drew from the grid in an average test hour.
 
 **Rebuilt from fresh data.** The team's notebook 06 measured 2,241 MWh on its March 2026 download. Run on that same file, the code in `src/` matches it to within 2 MWh, and a test checks this. The figures above come from a December 2026 download, after SMARD revised some load data ([notebook 1](notebooks/01_dataset.ipynb)).
 
