@@ -4,6 +4,8 @@ Germany's hourly electricity demand, forecast 24 hours ahead from public data.
 
 Built by Team Enerlytics, a three-person capstone project at neuefische, March 2026. Rebuilt since December 2026 as a reproducible, tested code base; see [Where it is heading](#where-it-is-heading).
 
+**Project page with interactive charts: [undorigo.github.io/electricity-demand-forecast](https://undorigo.github.io/electricity-demand-forecast/)**
+
 [In short](#in-short) · [How it works](#how-it-works) · [What it does not know](#what-it-does-not-know) · [Where it is heading](#where-it-is-heading) · [Repository](#repository) · [Reproducing it](#reproducing-it)
 
 ## In short
@@ -62,7 +64,7 @@ tests/          offline tests; `just test-slow` reruns the model comparison
 notebooks/      1 dataset · 2 demand patterns · 3 model comparison · 4 forecast errors
 reports/        the comparison's scores and test forecasts, written by `just reproduce`
 data/sample/    one year of the dataset, 2025
-docs/           next steps toward daily use
+docs/           the project page (index.html; its numbers in data.js, from `just site`) and next steps toward daily use
 ```
 
 The team's original notebooks are kept, with their outputs, in the git tag [`capstone-2026-03`](https://github.com/undorigo/electricity-demand-forecast/tree/capstone-2026-03).
@@ -83,6 +85,7 @@ Notebooks 1 and 2 run on the sample in `data/sample/` ([its README](data/sample/
 just pull        # download to data/raw/: about 1.6 hours, mostly waiting for Open-Meteo's rate limit
 just dataset     # data/modeling_dataset.csv, under a minute
 just reproduce   # the model comparison, about 25 minutes
+just site        # the project page's numbers, from reports/: seconds
 ```
 
 SMARD revises its data now and then, so a later download can give slightly different figures.
