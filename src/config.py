@@ -20,6 +20,7 @@ WEATHER_RAW = RAW / "open_meteo"
 DATASET = DATA / "modeling_dataset.csv"     # the one file the models read
 SAMPLE = DATA / "sample" / "modeling_dataset_2025.csv.gz"
 REPORTS = ROOT / "reports"
+SITE_DATA = ROOT / "docs" / "data.js"        # the project page's numbers, written by `just site`
 
 # ── Time ──────────────────────────────────────────────────────────────────────
 # Everything is stored in UTC, where no hour is missing or doubled.
