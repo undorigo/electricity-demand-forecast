@@ -76,6 +76,23 @@
   .readout > div:first-child .value { color: var(--accent); }
   .readout .note { font-size: 14px; color: var(--ink-2); line-height: 1.45; }
 
+  /* Info buttons: a term's meaning on hover, keyboard focus or tap */
+  .has-info { position: relative; }
+  button.info {
+    width: 17px; height: 17px; padding: 0; margin-left: 5px; vertical-align: 1px; border-radius: 50%;
+    font: italic 600 11px/15px Georgia, "Times New Roman", serif; text-transform: none; letter-spacing: 0;
+    color: var(--ink-2); border-color: rgba(255, 240, 210, 0.28);
+  }
+  button.info:hover, button.info[aria-expanded="true"] { color: var(--accent); border-color: rgba(247, 184, 61, 0.6); }
+  .pop {
+    display: none; position: absolute; left: 0; top: calc(100% + 8px); z-index: 5; width: min(320px, calc(100vw - 40px));
+    background: var(--raised); border: 1px solid rgba(255, 240, 210, 0.14); border-radius: 8px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45); padding: 11px 13px;
+    font: 14px/1.5 var(--sans); text-transform: none; letter-spacing: 0; color: var(--ink); white-space: normal;
+  }
+  .pop b { font-weight: 600; }
+  button.info:hover + .pop, button.info:focus-visible + .pop, button.info[aria-expanded="true"] + .pop { display: block; }
+
   /* Sections */
   section.block { margin-top: 96px; padding-top: 26px; border-top: 1px solid var(--border); }
   .intro { display: grid; grid-template-columns: 5fr 7fr; gap: 12px 56px; align-items: start; margin-bottom: 26px; }
@@ -159,6 +176,8 @@
   dl.facts { display: grid; grid-template-columns: repeat(2, 1fr); gap: 22px 40px; margin: 0 0 8px; }
   dl.facts dt { font: 12px var(--mono); text-transform: uppercase; letter-spacing: 0.12em; color: var(--accent); margin-bottom: 4px; }
   dl.facts dd { margin: 0; color: var(--ink-2); }
+  dl.facts.three { grid-template-columns: repeat(3, 1fr); }
+  h3 { font-size: 18px; line-height: 1.3; font-weight: 600; letter-spacing: -0.01em; margin: 34px 0 16px; }
   ul.limits { list-style: none; padding: 0; margin: 0; display: grid; gap: 0; }
   ul.limits li { display: grid; grid-template-columns: 210px 1fr; gap: 6px 40px; padding: 16px 0; border-bottom: 1px solid var(--grid); color: var(--ink-2); }
   ul.limits li strong { color: var(--ink); font-weight: 550; }
@@ -177,12 +196,15 @@
     nav a:not(.gh) { display: none; }
     ul.limits li { grid-template-columns: 1fr; }
     .stages { grid-template-columns: 1fr; }
+    dl.facts.three { grid-template-columns: 1fr; }
   }
   @media (max-width: 620px) {
     .wrap { padding: 0 18px; }
     .brand span { display: none; }
     .hero { padding-top: 48px; }
     .lede { font-size: 17px; }
+    .meta span { display: block; }
+    .meta span + span::before { content: none; }
     .readout { grid-template-columns: 1fr; margin-top: 36px; }
     .readout > div, .readout > div + div { padding: 18px 0; border-left: 0; }
     .readout > div + div { border-top: 1px solid var(--border); }
@@ -204,7 +226,7 @@
     <b>ENERLYTICS</b><span>/ load forecast</span>
   </a>
   <nav aria-label="Sections">
-    <a href="#explore">Explore</a><a href="#models">Models</a><a href="#misses">Misses</a><a href="#method">Method</a>
+    <a href="#method">Method</a><a href="#explore">Explore</a><a href="#models">Models</a><a href="#misses">Misses</a>
     <a class="gh" href="https://github.com/undorigo/electricity-demand-forecast">GitHub ↗</a>
   </nav>
 </header>
@@ -218,23 +240,45 @@
   <noscript><p>The figures and charts on this page need JavaScript. The same results are in the <a href="https://github.com/undorigo/electricity-demand-forecast#readme">README on GitHub</a>.</p></noscript>
 
   <div class="readout" role="group" aria-label="Results in short">
+    <!-- Words: "miss" is always the plain average miss (MAE); RMSE is called a score, never a miss. -->
     <div>
-      <div class="label">Typical miss</div>
+      <div class="label">RMSE<button class="info" type="button" data-term="rmse" aria-label="What RMSE means">i</button></div>
       <div class="value"><span data-k="rmse_v"></span><small>MWh</small></div>
-      <div class="note">RMSE, where large misses count extra</div>
+      <div class="note">The usual score for forecasts: lower is better, and large misses count extra</div>
     </div>
     <div>
-      <div class="label"><span data-k="vs_dir"></span> the naive rule</div>
+      <div class="label"><span data-k="vs_dir"></span> the naive rule<button class="info" type="button" data-term="naive" aria-label="What the naive rule is">i</button></div>
       <div class="value"><span data-k="vs_v"></span><small>%</small></div>
-      <div class="note">“Same hour last week” misses by <span data-k="naive_rmse"></span></div>
+      <div class="note">“Same hour last week” scores <span data-k="naive_rmse"></span></div>
     </div>
     <div>
-      <div class="label">Average miss</div>
-      <div class="value"><span data-k="mae_v"></span><small>MWh</small></div>
-      <div class="note">About <span data-k="mae_share"></span> of average demand, <span data-k="mean_load"></span></div>
+      <div class="label">Average miss<button class="info" type="button" data-term="mae" aria-label="What the average miss is">i</button></div>
+      <div class="value"><span data-k="share_v"></span><small>%</small></div>
+      <div class="note"><span data-k="mae_mwh"></span> an hour, against an average load of <span data-k="mean_load"></span></div>
     </div>
   </div>
   <p class="small">Scored on <span data-k="test_hours"></span> hours, <span data-k="test_span"></span>, that played no part in training or in choosing any setting. The forecast explains <span data-k="r2_pct"></span> of demand's ups and downs (R² <span data-k="r2"></span>).</p>
+</section>
+
+<section class="block" id="method">
+  <div class="intro">
+    <p class="eyebrow">Method</p>
+    <h2>How it works</h2>
+    <div class="text">
+      <p>The target is grid load: the electricity drawn from Germany's public grid in each hour, as published by the Federal Network Agency on SMARD. It is highest on winter workdays and lowest at night, at weekends and on holidays.</p>
+    </div>
+  </div>
+  <figure class="card" id="history">
+    <figcaption><span class="title">Demand peaks every winter, and has been lower since 2022</span>
+      <span class="sub">Weekly average grid load, MWh per hour. Shaded: the test period.</span></figcaption>
+    <div class="plot"></div>
+  </figure>
+  <dl class="facts">
+    <div><dt>Data</dt><dd>One row per hour from 2016 to November 2026: grid load from SMARD and seven weather variables from Open-Meteo, averaged over three regions.</dd></div>
+    <div><dt>Inputs</dt><dd>The hour, weekday and month; the load now, a day earlier and a week earlier; temperature, wind, sunshine, cloud, rain and humidity. All are known when the forecast is made.</dd></div>
+    <div><dt>Models</dt><dd>The naive rule, which repeats the load from the same hour one week earlier; linear regression; random forest; XGBoost; and ten LightGBM models with different random seeds, averaged.</dd></div>
+    <div><dt>Testing</dt><dd>Trained on 2016 to 2023, tested once on <span data-k="test_span"></span>.</dd></div>
+  </dl>
 </section>
 
 <section class="block" id="explore">
@@ -243,8 +287,10 @@
     <h2>Any week of the test, forecast against what happened</h2>
     <div class="text">
       <p>Pick a week, or click a day in the calendar. The page opens on a typical week, <span data-k="week_span"></span>: its average miss, <span data-k="week_mae"></span>, is the median of all whole test weeks.</p>
+      <!-- STORY: the naive rule's wins and losses, week by week. -->
+      <p>The naive rule wins some weeks: <span data-k="naive_wins"></span> of the <span data-k="whole_weeks"></span> whole weeks<span data-k="typical_too"></span>, by <span data-k="win_max"></span> at most. It loses others by up to <span data-k="loss_max"></span>, because it copies last week, and a holiday in either week throws it off.</p>
       <!-- STORY: true while holidays are not among the inputs (stage 2 adds them). -->
-      <p>In the calendar, the brightest days are the biggest misses, and most of them are public holidays.</p>
+      <p>In the calendar, each square is one day: the lighter its colour, the larger that day's average miss, and a dot marks a public holiday. Of the <span data-k="big_n"></span> days missed by <span data-k="big_edge"></span> or more, <span data-k="big_hol"></span> were holidays.</p>
     </div>
   </div>
   <figure class="card" id="week">
@@ -279,16 +325,22 @@
     <p class="eyebrow">Models</p>
     <h2>Which model does best?</h2>
     <div class="text">
-      <p>Five ways to forecast, scored on the same test hours. Every model learned from 2016 to 2023, and every setting was chosen on those years. The naive rule needs no model: it repeats the load from the same hour one week earlier.</p>
+      <p>Five ways to forecast, scored on the same test hours. Every model learned from 2016 to 2023, and every setting was chosen on those years.</p>
     </div>
   </div>
   <figure class="card" id="models-fig">
     <figcaption><span class="title" data-k="models_title"></span>
-      <span class="sub">Typical miss (RMSE) in the test period, MWh. Dashed line: the naive rule.</span></figcaption>
+      <span class="sub">RMSE<button class="info" type="button" data-term="rmse" aria-label="What RMSE means">i</button> in the test period, MWh: lower is better. Dashed line: the naive rule.</span></figcaption>
     <div class="plot"></div>
   </figure>
-  <!-- STORY: true for the team's setup; stage 2 gives both an equal tuning budget. -->
-  <p class="small">LightGBM had a 200-trial tuning search, XGBoost an eight-point grid, so the comparison is not yet even.</p>
+  <!-- STORY: our best explanation of the order, from the team's settings in src/models.py.
+       Re-read when stage 2 changes the models or gives LightGBM and XGBoost an equal tuning budget. -->
+  <h3>Why XGBoost and LightGBM lead, most likely</h3>
+  <dl class="facts three">
+    <div><dt>Combinations</dt><dd>Demand depends on how hour, weekday, season and weather combine: a cold workday morning is not a cold Sunday morning. Tree models sort the hours into such groups. Linear regression adds up one effect per input, so it misses these combinations; here it scores worse even than the naive rule.</dd></div>
+    <div><dt>Trees that correct each other</dt><dd>XGBoost and LightGBM grow their trees one after another, each aimed at what the trees before it still get wrong. The random forest averages 50 trees grown side by side, each sorting the hours into at most 32 groups, which is coarse. That says more about its settings than about random forests.</dd></div>
+    <div><dt>A close finish</dt><dd>The two are <span data-k="xl_gap"></span> apart. LightGBM had a 200-trial tuning search and averages ten models; XGBoost had an eight-point grid. So the gap says little about which method is better. Stage 2 gives both the same budget.</dd></div>
+  </dl>
 </section>
 
 <section class="block" id="misses">
@@ -296,7 +348,10 @@
     <p class="eyebrow">Misses</p>
     <h2>Where does it miss?</h2>
     <div class="text">
-      <!-- STORY: true while holidays are not among the inputs (stage 2 adds them). -->
+      <!-- STORY: true while holidays are not among the inputs (stage 2 adds them).
+           Then keep this section as the problem as first found ("hardest on holidays, and this is how it
+           looked"), and follow it with a section on the fix, where the calendar switches between the old
+           and the new model. -->
       <p>Mostly on public holidays. Holidays are not among the model's inputs, so it forecasts each one like an ordinary day.</p>
     </div>
   </div>
@@ -309,27 +364,6 @@
     <figcaption><span class="title">The <span data-k="worst_n"></span> days it missed most</span>
       <span class="sub">Daily averages, MWh per hour. <span data-k="worst_holidays"></span> of them are public holidays. Click a day to see its week.</span></figcaption>
     <div class="scroll" style="max-height:none"><table id="worst"></table></div>
-  </figure>
-</section>
-
-<section class="block" id="method">
-  <div class="intro">
-    <p class="eyebrow">Method</p>
-    <h2>How it works</h2>
-    <div class="text">
-      <p>The target is grid load: the electricity drawn from Germany's public grid in each hour, as published by the Federal Network Agency on SMARD. It is highest on winter workdays and lowest at night, at weekends and on holidays.</p>
-    </div>
-  </div>
-  <dl class="facts">
-    <div><dt>Data</dt><dd>One row per hour from 2016 to November 2026: grid load from SMARD and seven weather variables from Open-Meteo, averaged over three regions.</dd></div>
-    <div><dt>Inputs</dt><dd>The hour, weekday and month; the load now, a day earlier and a week earlier; temperature, wind, sunshine, cloud, rain and humidity. All are known when the forecast is made.</dd></div>
-    <div><dt>Models</dt><dd>The naive rule, linear regression, random forest, XGBoost, and ten LightGBM models with different random seeds, averaged.</dd></div>
-    <div><dt>Testing</dt><dd>Trained on 2016 to 2023, tested once on <span data-k="test_span"></span>.</dd></div>
-  </dl>
-  <figure class="card" id="history">
-    <figcaption><span class="title">Demand peaks every winter, and has been lower since 2022</span>
-      <span class="sub">Weekly average grid load, MWh per hour. Shaded: the test period.</span></figcaption>
-    <div class="plot"></div>
   </figure>
 </section>
 
@@ -394,12 +428,26 @@
   // ── Numbers into the text ─────────────────────────────────────────────────
   const H = S.headline;
   const holidays = S.worst.filter((d) => d.holiday).length;
+  const EDGES = [1500, 2500, 4000, 6000];                        // MWh: the calendar's colour steps
+  // Weeks the naive rule forecasts in full; margin > 0 where it missed more than the model
+  const Wk = T.weeks, nWeeks = Wk.first.length;
+  const whole = Wk.first.map((_, k) => k).filter((k) => Wk.hours[k] === 168 && Wk.naive_mae[k] !== null);
+  const margin = (k) => Wk.naive_mae[k] - Wk.mae[k];
+  const wins = whole.filter((k) => margin(k) < 0);
+  const big = T.days.miss.map((_, d) => d).filter((d) => T.days.miss[d] >= EDGES[EDGES.length - 1]);
+  const xgb = S.models.find((m) => m.label === "XGBoost"), best = S.models.find((m) => m.result);
   const binds = {
-    rmse_v: int(H.rmse), mae_v: int(H.mae),
+    rmse_v: int(H.rmse), mae_mwh: mwh(H.mae), share_v: (H.mae_share * 100).toFixed(1),
     naive_rmse: mwh(H.naive_rmse), mean_load: mwh(H.mean_load),
-    vs_v: Math.round(Math.abs(H.vs_naive) * 100), vs_dir: H.vs_naive < 0 ? "Below" : "Above", mae_share: pct(H.mae_share),
+    vs_v: Math.round(Math.abs(H.vs_naive) * 100), vs_dir: H.vs_naive < 0 ? "Below" : "Above",
     r2: H.r2.toFixed(2), r2_pct: pct(H.r2), test_hours: int(H.test_hours), test_span: H.test_span,
     week_span: S.week.span, week_mae: mwh(S.week.mae),
+    naive_wins: wins.length, whole_weeks: whole.length,
+    typical_too: wins.includes(S.week.typical) ? ", the typical week among them" : "",
+    win_max: mwh(Math.max(...wins.map((k) => -margin(k)))), loss_max: mwh(Math.max(...whole.map(margin))),
+    big_n: big.length, big_edge: mwh(EDGES[EDGES.length - 1]),
+    big_hol: big.filter((d) => T.holidays[T.days.date[d]]).length,
+    xl_gap: xgb && best ? mwh(xgb.rmse - best.rmse) : "",
     models_title: S.models_title, kinds_title: S.kinds_title,
     worst_n: S.worst.length === 10 ? "ten" : String(S.worst.length),
     worst_holidays: holidays === S.worst.length ? "All" : String(holidays),
@@ -415,6 +463,35 @@
     document.getElementById("reports-link").href =
       "https://github.com/undorigo/electricity-demand-forecast/tree/" + S.made.reports_commit + "/reports";
   }
+
+  // ── Terms explained on hover, keyboard focus or tap ───────────────────────
+  const TERMS = {
+    rmse: "<b>Root mean squared error.</b> Each hour's miss is squared before averaging, and the square root " +
+      "is taken at the end. So large misses count extra: one miss of 4,000 MWh weighs as much as four of " +
+      "2,000 MWh. That is why it is higher than the average miss.",
+    naive: "<b>The naive rule</b> forecasts each hour with the load in the same hour one week earlier. " +
+      "It needs no model, so a model is worth using only if it beats this.",
+    mae: "<b>How far the forecast is off in an average hour</b>, too high or too low, in MWh. " +
+      "Data scientists call it MAE, mean absolute error. Here it is also shown as a share of the average load.",
+  };
+  let openInfo = null;
+  function setOpen(b) {
+    if (openInfo) openInfo.setAttribute("aria-expanded", "false");
+    openInfo = b;
+    if (b) b.setAttribute("aria-expanded", "true");
+  }
+  document.querySelectorAll("button.info").forEach((b, n) => {
+    const pop = document.createElement("span");
+    pop.className = "pop"; pop.id = "term-" + n; pop.setAttribute("role", "tooltip");
+    pop.innerHTML = TERMS[b.dataset.term];                         // fixed text from this file, not data
+    b.after(pop);
+    b.parentElement.classList.add("has-info");
+    b.setAttribute("aria-describedby", pop.id);
+    b.setAttribute("aria-expanded", "false");
+    b.addEventListener("click", (e) => { e.stopPropagation(); setOpen(openInfo === b ? null : b); });
+  });
+  document.addEventListener("click", () => setOpen(null));
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") setOpen(null); });
 
   // ── Small helpers ─────────────────────────────────────────────────────────
   function svg(tag, attrs, parent) {
@@ -657,7 +734,7 @@
   }
 
   // ── The week explorer: one week of hours, chosen by button or calendar ────
-  const D = T.days, Wk = T.weeks, nWeeks = Wk.first.length;
+  const D = T.days;
   const t0 = Date.parse(T.start);
   const hourFmt = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Berlin", weekday: "short", day: "numeric",
     month: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
@@ -669,7 +746,6 @@
     while (k + 1 < nWeeks && Wk.first[k + 1] <= D.first[d]) k++;
     dayWeek.push(k);
   }
-  const EDGES = [1500, 2500, 4000, 6000];                        // MWh: the calendar's colour steps
   const heat = (v) => C.heat[EDGES.filter((e) => v >= e).length];
   const fig = (id) => document.getElementById(id);
   const weekFig = fig("week");
@@ -883,7 +959,7 @@
     const modelBars = barChart(modelsFig.querySelector(".plot"), {
       rows: models.map((m) => ({
         label: m.label, value: m.rmse, color: m.result ? C.mark : C.context,
-        tip: [{ value: mwh(m.rmse), name: "RMSE" }, { value: mwh(m.mae), name: "MAE" },
+        tip: [{ value: mwh(m.rmse), name: "RMSE" }, { value: mwh(m.mae), name: "average miss" },
               { value: m.r2.toFixed(3), name: "R²" }, { value: vs(m), name: "against the naive rule" }],
       })),
       ref: { value: naive.rmse, label: "Naive rule" },
@@ -907,12 +983,12 @@
   // Table views: the numbers behind each chart, without hovering
   tableView(fig("history"), [{ label: "Week to" }, { label: "Average load, MWh", num: true }],
     hist.week_end.map((d, i) => [dateLabel(d), int(hist.load[i])]));
-  tableView(fig("models-fig"), [{ label: "Model" }, { label: "RMSE, MWh", num: true }, { label: "MAE, MWh", num: true },
+  tableView(fig("models-fig"), [{ label: "Model" }, { label: "RMSE, MWh", num: true }, { label: "Average miss, MWh", num: true },
     { label: "R²", num: true }, { label: "Against the naive rule", num: true }],
     [naive].concat(models.slice().reverse()).map((m) => [m.label, int(m.rmse), int(m.mae), m.r2.toFixed(3),
       m.vs_naive === null ? "" : vs(m)]));
-  tableView(fig("kinds"), [{ label: "Kind of day" }, { label: "Hours", num: true }, { label: H.model + " MAE", num: true },
-    { label: "Same hour last week MAE", num: true }],
+  tableView(fig("kinds"), [{ label: "Kind of day" }, { label: "Hours", num: true }, { label: H.model + ", average miss", num: true },
+    { label: "Same hour last week, average miss", num: true }],
     S.kinds.map((k) => [k.label, int(k.hours), int(k.mae), int(k.naive_mae)]));
   fillTable(fig("worst"), [{ label: "Day" }, { label: "Holiday" },
     { label: "Average miss", num: true }, { label: "Actual", num: true, opt: true },

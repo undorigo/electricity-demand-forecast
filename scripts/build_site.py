@@ -65,10 +65,12 @@ def from_reports(reports=cfg.REPORTS) -> dict:
 
     # Weeks run Monday to Sunday, local time; the first and last may be partial.
     # The typical week is the whole week whose average miss is the median (as in notebook 4).
+    # The naive rule's score is left out for a week it cannot forecast in full (its first 168 hours).
     pos = pd.Series(np.arange(len(local)), index=local.index)
+    naive_whole = local["naive_miss"].isna().resample("W-SUN").sum() == 0
     weeks = pd.DataFrame({"first": pos.resample("W-SUN").min(), "hours": pos.resample("W-SUN").size(),
                           "mae": local["miss"].resample("W-SUN").mean(),
-                          "naive_mae": local["naive_miss"].resample("W-SUN").mean()})
+                          "naive_mae": local["naive_miss"].resample("W-SUN").mean().where(naive_whole)})
     weeks["span"] = [_span(local.index[f:f + n]) for f, n in zip(weeks["first"], weeks["hours"])]
     whole = weeks[weeks["hours"] == WEEK]
     at = {end: k for k, end in enumerate(weeks.index)}
@@ -110,7 +112,7 @@ def from_reports(reports=cfg.REPORTS) -> dict:
     return {
         "headline": headline,
         "models": models,
-        "models_title": f"{SHOWN[best][1]} misses least",
+        "models_title": f"{SHOWN[best][1]} scores best",
         "week": week,
         "kinds": kinds,
         "kinds_title": f"{hardest['label']} are the hardest days",
