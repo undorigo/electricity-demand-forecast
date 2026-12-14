@@ -112,7 +112,7 @@ def from_reports(reports=cfg.REPORTS) -> dict:
     return {
         "headline": headline,
         "models": models,
-        "models_title": f"{SHOWN[best][1]} scores best",
+        "models_title": f"{SHOWN[best][1]} has the lowest RMSE",
         "week": week,
         "kinds": kinds,
         "kinds_title": f"{hardest['label']} are the hardest days",

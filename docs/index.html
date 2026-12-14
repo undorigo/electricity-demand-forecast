@@ -240,24 +240,25 @@
   <noscript><p>The figures and charts on this page need JavaScript. The same results are in the <a href="https://github.com/undorigo/electricity-demand-forecast#readme">README on GitHub</a>.</p></noscript>
 
   <div class="readout" role="group" aria-label="Results in short">
-    <!-- Words: "miss" is always the plain average miss (MAE); RMSE is called a score, never a miss. -->
+    <!-- Words: "miss" is always the plain average miss (MAE). RMSE is called RMSE, never a miss or a score.
+         R² stays off the page except in the models table: even the naive rule reaches 0.8 on hourly load. -->
     <div>
-      <div class="label">RMSE<button class="info" type="button" data-term="rmse" aria-label="What RMSE means">i</button></div>
+      <div class="label"><span data-k="model"></span>'s RMSE<button class="info" type="button" data-term="rmse" aria-label="What RMSE means">i</button></div>
       <div class="value"><span data-k="rmse_v"></span><small>MWh</small></div>
-      <div class="note">The usual score for forecasts: lower is better, and large misses count extra</div>
+      <div class="note">The measure the models are compared on below. Lower is better, and large misses weigh more than small ones.</div>
     </div>
     <div>
-      <div class="label"><span data-k="vs_dir"></span> the naive rule<button class="info" type="button" data-term="naive" aria-label="What the naive rule is">i</button></div>
-      <div class="value"><span data-k="vs_v"></span><small>%</small></div>
-      <div class="note">“Same hour last week” scores <span data-k="naive_rmse"></span></div>
+      <div class="label"><span data-k="model"></span> vs. the naive rule<button class="info" type="button" data-term="naive" aria-label="Why compare with the naive rule">i</button></div>
+      <div class="value"><span data-k="vs_v"></span><small>% <span data-k="vs_word"></span> RMSE</small></div>
+      <div class="note">The naive rule repeats the load from the same hour last week (RMSE <span data-k="naive_rmse"></span>). A model is worth building only if it beats it.</div>
     </div>
     <div>
-      <div class="label">Average miss<button class="info" type="button" data-term="mae" aria-label="What the average miss is">i</button></div>
-      <div class="value"><span data-k="share_v"></span><small>%</small></div>
-      <div class="note"><span data-k="mae_mwh"></span> an hour, against an average load of <span data-k="mean_load"></span></div>
+      <div class="label">Average miss (MAE)<button class="info" type="button" data-term="mae" aria-label="What the average miss is">i</button></div>
+      <div class="value"><span data-k="mae_v"></span><small>MWh</small></div>
+      <div class="note">Too high or too low, in an average hour. The load averages <span data-k="mean_load"></span> an hour.</div>
     </div>
   </div>
-  <p class="small">Scored on <span data-k="test_hours"></span> hours, <span data-k="test_span"></span>, that played no part in training or in choosing any setting. The forecast explains <span data-k="r2_pct"></span> of demand's ups and downs (R² <span data-k="r2"></span>).</p>
+  <p class="small">Tested on <span data-k="test_hours"></span> hours, <span data-k="test_span"></span>, that played no part in training or in choosing any setting.</p>
 </section>
 
 <section class="block" id="method">
@@ -325,7 +326,7 @@
     <p class="eyebrow">Models</p>
     <h2>Which model does best?</h2>
     <div class="text">
-      <p>Five ways to forecast, scored on the same test hours. Every model learned from 2016 to 2023, and every setting was chosen on those years.</p>
+      <p>Five ways to forecast, tested on the same hours. Every model learned from 2016 to 2023, and every setting was chosen on those years.</p>
     </div>
   </div>
   <figure class="card" id="models-fig">
@@ -337,7 +338,7 @@
        Re-read when stage 2 changes the models or gives LightGBM and XGBoost an equal tuning budget. -->
   <h3>Why XGBoost and LightGBM lead, most likely</h3>
   <dl class="facts three">
-    <div><dt>Combinations</dt><dd>Demand depends on how hour, weekday, season and weather combine: a cold workday morning is not a cold Sunday morning. Tree models sort the hours into such groups. Linear regression adds up one effect per input, so it misses these combinations; here it scores worse even than the naive rule.</dd></div>
+    <div><dt>Combinations</dt><dd>Demand depends on how hour, weekday, season and weather combine: a cold workday morning is not a cold Sunday morning. Tree models sort the hours into such groups. Linear regression adds up one effect per input, so it misses these combinations; its RMSE is even higher than the naive rule's.</dd></div>
     <div><dt>Trees that correct each other</dt><dd>XGBoost and LightGBM grow their trees one after another, each aimed at what the trees before it still get wrong. The random forest averages 50 trees grown side by side, each sorting the hours into at most 32 groups, which is coarse. That says more about its settings than about random forests.</dd></div>
     <div><dt>A close finish</dt><dd>The two are <span data-k="xl_gap"></span> apart. LightGBM had a 200-trial tuning search and averages ten models; XGBoost had an eight-point grid. So the gap says little about which method is better. Stage 2 gives both the same budget.</dd></div>
   </dl>
@@ -436,11 +437,21 @@
   const wins = whole.filter((k) => margin(k) < 0);
   const big = T.days.miss.map((_, d) => d).filter((d) => T.days.miss[d] >= EDGES[EDGES.length - 1]);
   const xgb = S.models.find((m) => m.label === "XGBoost"), best = S.models.find((m) => m.result);
+  // Hour by hour: how often the forecast is too high, and how often it beats the naive rule
+  let high = 0, closer = 0, compared = 0;
+  T.load.forEach((y, i) => {
+    if (T.forecast[i] > y) high++;
+    if (i < 168) return;                                         // the naive rule starts a week in
+    compared++;
+    if (Math.abs(T.forecast[i] - y) < Math.abs(T.load[i - 168] - y)) closer++;
+  });
+  const dayPairs = T.days.miss.map((m, d) => [m, T.days.naive_miss[d]]).filter(([, n]) => n !== null);
+  const dayWins = dayPairs.filter(([m, n]) => m < n).length;     // days with the lower average miss
   const binds = {
-    rmse_v: int(H.rmse), mae_mwh: mwh(H.mae), share_v: (H.mae_share * 100).toFixed(1),
+    model: H.model, rmse_v: int(H.rmse), mae_v: int(H.mae),
     naive_rmse: mwh(H.naive_rmse), mean_load: mwh(H.mean_load),
-    vs_v: Math.round(Math.abs(H.vs_naive) * 100), vs_dir: H.vs_naive < 0 ? "Below" : "Above",
-    r2: H.r2.toFixed(2), r2_pct: pct(H.r2), test_hours: int(H.test_hours), test_span: H.test_span,
+    vs_v: Math.round(Math.abs(H.vs_naive) * 100), vs_word: H.vs_naive < 0 ? "lower" : "higher",
+    test_hours: int(H.test_hours), test_span: H.test_span,
     week_span: S.week.span, week_mae: mwh(S.week.mae),
     naive_wins: wins.length, whole_weeks: whole.length,
     typical_too: wins.includes(S.week.typical) ? ", the typical week among them" : "",
@@ -469,10 +480,14 @@
     rmse: "<b>Root mean squared error.</b> Each hour's miss is squared before averaging, and the square root " +
       "is taken at the end. So large misses count extra: one miss of 4,000 MWh weighs as much as four of " +
       "2,000 MWh. That is why it is higher than the average miss.",
-    naive: "<b>The naive rule</b> forecasts each hour with the load in the same hour one week earlier. " +
-      "It needs no model, so a model is worth using only if it beats this.",
-    mae: "<b>How far the forecast is off in an average hour</b>, too high or too low, in MWh. " +
-      "Data scientists call it MAE, mean absolute error. Here it is also shown as a share of the average load.",
+    naive: "<b>Why compare with it?</b> The naive rule needs no model and nothing but past load, so it is the " +
+      "bar any model has to clear. " + H.model + " is closer to the actual load in " + pct(closer / compared) +
+      " of hours, and has the lower average miss on " + pct(dayWins / dayPairs.length) + " of days.",
+    mae: "<b>Mean absolute error:</b> how far the forecast is off in an average hour. Its limits: every miss " +
+      "counts the same, so the rare large misses, mostly on holidays, barely show; RMSE and the Misses section " +
+      "cover those. It does not say whether the forecast runs too high or too low; here it is too high in " +
+      pct(high / T.load.length) + " of hours and too low in the rest. And MWh needs a scale: the average miss " +
+      "is about " + pct(H.mae_share) + " of the average load.",
   };
   let openInfo = null;
   function setOpen(b) {
@@ -960,7 +975,7 @@
       rows: models.map((m) => ({
         label: m.label, value: m.rmse, color: m.result ? C.mark : C.context,
         tip: [{ value: mwh(m.rmse), name: "RMSE" }, { value: mwh(m.mae), name: "average miss" },
-              { value: m.r2.toFixed(3), name: "R²" }, { value: vs(m), name: "against the naive rule" }],
+              { value: vs(m), name: "RMSE against the naive rule" }],
       })),
       ref: { value: naive.rmse, label: "Naive rule" },
       aria: "Test RMSE by model: " + models.map((m) => m.label + " " + mwh(m.rmse)).join(", ") +

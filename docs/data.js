@@ -2,7 +2,7 @@
 window.SITE = {
 "headline": {"model":"LightGBM","rmse":2284,"mae":1566,"r2":0.94,"vs_naive":-0.433,"naive_rmse":4031,"test_hours":18288,"mean_load":53474,"mae_share":0.029,"test_from":"2024-01-01","test_to":"2026-01-31","test_span":"January 2024 to January 2026"},
 "models": [{"label":"Same hour last week","rmse":4031,"mae":2650,"r2":0.812,"vs_naive":null,"result":false,"naive":true},{"label":"Linear regression","rmse":5368,"mae":4062,"r2":0.666,"vs_naive":0.33,"result":false,"naive":false},{"label":"Random forest","rmse":3205,"mae":2370,"r2":0.881,"vs_naive":-0.208,"result":false,"naive":false},{"label":"XGBoost","rmse":2337,"mae":1598,"r2":0.937,"vs_naive":-0.42,"result":false,"naive":false},{"label":"LightGBM, 10-model ensemble","rmse":2284,"mae":1566,"r2":0.94,"vs_naive":-0.433,"result":true,"naive":false}],
-"models_title": "LightGBM scores best",
+"models_title": "LightGBM has the lowest RMSE",
 "week": {"typical":23,"worst":17,"best":28,"span":"10 Jun to 16 Jun 2024","mae":1422},
 "kinds": [{"kind":"workday","label":"Workdays","hours":12624,"mae":1505,"naive_mae":2599},{"kind":"Saturday","label":"Saturdays","hours":2616,"mae":1365,"naive_mae":2069},{"kind":"Sunday","label":"Sundays","hours":2616,"mae":1283,"naive_mae":2118},{"kind":"holiday","label":"Holidays","hours":432,"mae":6253,"naive_mae":10811}],
 "kinds_title": "Holidays are the hardest days",
