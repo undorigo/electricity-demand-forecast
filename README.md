@@ -40,6 +40,8 @@ The average miss (MAE) is 1,566 MWh: in an average hour the forecast is off by t
 
 **Validation.** Trained on 2016 to 2023, tested once on January 2024 to January 2026. Every setting, including when each LightGBM model stops adding trees, is chosen on the training years.
 
+**The team's final model let the test years choose its size.** Each of its ten LightGBM models kept adding trees until its error on the test years stopped falling ([the team's notebook 04](https://github.com/undorigo/electricity-demand-forecast/blob/capstone-2026-03/notebooks/03_modeling/04_lightgbm_optuna_ensemble.ipynb)). So the test helped shape the model it was meant to judge. The code here chooses that number on 2023, the last training year, instead. The gap is small: 2,241 against the team's 2,239 MWh on the team's data, and 2,284 against 2,280 MWh on the new download. Only the first of each pair counts as a test result.
+
 ## What it does not know
 
 - **One hour at a time, not tomorrow's schedule.** At 09:00 it forecasts 09:00 tomorrow. A real day-ahead plan is made once, before the 12:00 auction, for all 24 hours of the next day, 13 to 36 hours ahead. The single 24-hour horizon is enough to learn what drives demand; the full schedule is stage 3.
