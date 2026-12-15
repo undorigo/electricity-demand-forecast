@@ -1,0 +1,3 @@
+# The notebooks are reports built on src/: leave them out of GitHub's language count, so the
+# repository shows as Python, the language the work is written in.
+*.ipynb linguist-documentation
